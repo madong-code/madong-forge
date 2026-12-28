@@ -13,8 +13,7 @@ Admin front end in `../template/admin` (`madong-single`), and an MCP server
 
 `https://github.com/madong-code/madong-forge.git` is based on the `laravel/go`
 `0.x` branch (`upstream`). The Git history retains all upstream commits and
-contributor attribution, with the Madong Go port applied on top. Upstream tags
-are not mirrored (local clones can set `remote.upstream.tagOpt=--no-tags`).
+contributor attribution, with the Madong Go port applied on top.
 
 Framework updates are tracked by the `go.laravel.com` version in `go.mod`,
 independently of the upstream skeleton; skeleton changes are reviewed from
@@ -41,44 +40,95 @@ bash scripts/cli.sh serve   # HTTP on :8500 (see .env DATABASE_URL / APP_URL)
 go test ./...
 ```
 
-`scripts/cli.sh` is the development command entrypoint: it auto-discovers plugin
-Go packages, then runs `go run . "$@"`, so no prebuilt `madong.exe` is required.
+`scripts/cli.sh` is the development command entrypoint: it runs
+`scripts/gen_plugin_imports.sh` to discover plugin Go packages, then executes
+`GOWORK=off go run . "$@"`, so no prebuilt `madong.exe` is required.
 `madong.exe` is produced only by `scripts/build-binary.sh` for release runs.
 
-Requires Go 1.27+ with `go` on `PATH`; `scripts/cli.sh` detects the toolchain
-automatically. For a custom toolchain location, set `GOROOT` and `PATH` before
-raw `go` commands.
+Requires Go 1.27+ with `go` on `PATH`; `scripts/cli.sh` also checks
+`../.tools/go/bin`. For a custom toolchain location, set `GOROOT` and `PATH`
+before raw `go` commands.
 
 ## Layout
 
-Application-grouped, four-layer architecture (single-tenant, no `apps/platform`). `bootstrap/app.go` installs `install`, `api` and `admin` as `laravel.Package`s; each app registers its own routes, views, translations, commands, jobs, listeners and services via `laravel.Registrar`, while framework migrations/seeders live in root `database/` (plugins keep theirs under `plugin/<key>/`):
+Application-grouped, four-layer architecture (single-tenant, no `apps/platform`).
+`bootstrap/app.go` installs `install`, `api` and `admin` as `laravel.Package`s
+via `laravel.Options`, sets the `/adminapi` prefix and `/up` health check, and
+runs `config.Load()`, `shared.RegisterTranslations()` and
+`ApplyPluginExtensions()` before assembly.
 
 ```text
-apps/
-  admin/      admin.go, routes.go, web.go, dispatch.go, plugin_routes.go, views/, lang/,
-              handlers/<resource>/, services/<domain>/, mcp/, jobs/, listeners/, events/
-  api/        api.go, routes.go, dispatch.go, views/, lang/, handlers/web/, services/web/
-  install/    install.go, routes.go, web.go, lang/,
-              handlers/install/, services/install/
-  commands/   commands.go, schedule.go        # command-center facade + crontab scheduling
-              registry/                       # shared registry (CLI + in-process targets)
-              internal/cmdutil/               # group helpers
-              config/ install/ make/ metadata/  # PHP-style grouped commands, each init() self-registers
-              maintenance/ plugin/
-  shared/     shared.go, current_user.go, static.go, lang/, models/, enum/, middleware/
-database/     factories/, migrations/, schema/, seeders/  (framework application)
+.
+├── main.go                      entrypoint, calls bootstrap.Options()
+├── go.mod / go.sum              module madong, requires go.laravel.com v0.7.0
+├── go.work / go.work.sum        workspace: . and ./plugin
+├── AGENTS.md                    architecture and development conventions
+├── bootstrap/app.go             application assembly (Packages / Routes / Drivers)
+├── apps/
+│   ├── admin/                   backend /adminapi/* (admin.go, routes.go, web.go,
+│   │                            dispatch.go, plugin_routes.go; handlers/, services/,
+│   │                            mcp/, jobs/, listeners/, lang/)
+│   ├── api/                     public site API (api.go, routes.go, dispatch.go,
+│   │                            plugin_routes.go; handlers/web/, services/web/, lang/)
+│   ├── install/                 install wizard (install.go, routes.go, web.go;
+│   │                            handlers/install/, services/install/, lang/)
+│   ├── commands/                command center (commands.go, schedule.go, registry/,
+│   │                            internal/cmdutil/; config/, install/, make/,
+│   │                            metadata/, maintenance/, plugin/ groups)
+│   └── shared/                  shared code (shared.go, current_user.go, static.go;
+│                                middleware/, models/, enum/)
+├── core/
+│   ├── crud/                    generic CRUD actions and output formatting
+│   ├── foundation/              captcha/, enums/, envelope/, jwt/, query/, rsa/,
+│   │                            snowflake/, sse/, tree/
+│   ├── lang/                    application translation registration
+│   ├── mcp/                     MCP protocol core and compile-time tool registry
+│   └── plugin/                  plugin engine (install, sync, menus, migrations,
+│                                market, batch packaging, etc.)
+├── config/                      app.json, install.json, mcp.json, config.go
+├── database/
+│   ├── migrations/              users, cache, jobs, system, member, generate, web, review
+│   ├── schema/                  table schema definitions
+│   └── seeders/                 seeders and data/ JSON
+├── lang/                        framework fallback bundles (zh_CN/, en/)
+├── plugin/
+│   ├── go.mod / go.sum          madong/plugin workspace module
+│   └── madong_demo/             demo plugin (register.go, config/, internal/,
+│                                public/, resource/)
+├── public/                      admin/ and install/ static SPAs, favicon.ico, logo.png
+├── scripts/                     cli.sh, build-binary.sh, check.sh, dev.sh, gen_plugin_imports.sh
+├── storage/                     runtime state (plugin/, install.lock, framework/, logs/)
+└── tests/                       tests.go, feature/, fixtures/golden/
 ```
 
-1. Entry: `apps/<app>/routes.go`, `web.go`, generated `dispatch.go`, `apps/shared/middleware/`
-2. Presentation: `apps/<app>/handlers/<resource>/` — parameter parsing and `envelope` responses, zero `db.Table`
-3. Application/domain: `apps/<app>/services/<domain>/` — business logic and queries; CLI commands, jobs and listeners call into `services/` directly
-4. Data & infrastructure: `apps/shared/models/`, `apps/shared/enum/`, root `database/` (framework migrations/seeders/schema/factories), `core/`, `config/`, `lang/`
+Layering:
 
-The `/install` wizard serves the shared madong install frontend (`https://github.com/madong-code/install`) from `public/install` as a static SPA, with its JSON/SSE endpoints under `/adminapi/install/*`. Each app manages its own `lang/{zh_CN,en}` bundles; root `lang/` provides framework fallback strings.
+1. Entry: `apps/<app>/routes.go`, `web.go`, `dispatch.go`, `plugin_routes.go`, `apps/shared/middleware/`
+2. Presentation: `apps/<app>/handlers/` — request parsing, validation and `envelope` responses; no direct `db.Table`
+3. Application/domain: `apps/<app>/services/` — business logic and database queries; CLI commands, jobs and listeners call into `services/` directly
+4. Data & infrastructure: `apps/shared/models/`, `apps/shared/enum/`, `database/`, `core/`, `config/`, `lang/`
 
-No `dao/` or `schema/` layer exists. `core/mcp/` owns the MCP protocol core and compile-time tool registry (no `apps/` dependency); `apps/admin/mcp/` registers the 6 built-in tools and the HTTP/STDIO transports, `apps/admin/services/mcp/` holds the constrained `db_query` service, and plugins register tools from `plugin/<key>/internal/mcp/` via `coremcp.Register` in `init()`. Configuration lives in `config/mcp.json` with `config.local.json` and `MADONG_MCP_*` overrides; see `../manual/guide/backend/mcp/`.
+The `/install` wizard serves the shared madong install frontend
+(`https://github.com/madong-code/install`) from `public/install` as a static SPA,
+with JSON/SSE endpoints under `/adminapi/install/*`. Each of `apps/admin/`,
+`apps/api/` and `apps/install/` owns its `lang/{zh_CN,en}` bundles; root `lang/`
+provides framework fallback strings.
 
-Plugins keep Go code under `plugin/<key>/internal/` (`handlers/{admin,api}/`, `services/`, `models/`, `middleware/`, `routes/`, `commands/`, `enum/`, `lang/`, `mcp/`) beside `config/` and `resource/`; Go's `internal` rule blocks sibling plugins and the host from importing plugin internals, so cross-plugin interaction goes through `core/plugin` registrations or shared tables. Writable runtime state lives in `storage/plugin/`.
+`core/mcp/` has no dependency on `apps/`. `apps/admin/mcp/` registers 6 built-in
+tools (`cache_clear`, `config_read`, `admin_account_query`, `db_query`,
+`job_trigger`, `tool_catalog`) plus the HTTP/STDIO transports;
+`apps/admin/services/mcp/db_query.go` implements the constrained read-only query,
+and plugins register tools from `plugin/<key>/internal/mcp/` via
+`coremcp.Register` in `init()`. MCP configuration lives in `config/mcp.json`
+with `config.local.json` and `MADONG_MCP_*` overrides; see `AGENTS.md` for more
+architecture conventions.
+
+Plugins keep Go code under `plugin/<key>/internal/` (`handlers/`, `services/`,
+`models/`, `middleware/`, `routes/`, `commands/`, `enum/`, `lang/`, `mcp/`) beside
+`config/` and `resource/`. Go's `internal` rule blocks the host and sibling
+plugins from importing plugin internals, so cross-plugin interaction goes through
+`core/plugin` registrations or shared tables. Writable runtime state lives in
+`storage/plugin/`.
 
 ## Commands
 
@@ -94,15 +144,18 @@ bash scripts/cli.sh madong-mcp:call tool_catalog '{"keyword":"demo"}'
 bash scripts/cli.sh serve --port 8500
 ```
 
-Framework commands are grouped like PHP `app/command` (`config`, `make`, `metadata`,
-`maintenance`, `plugin`) under `apps/commands/<group>/`; each group registers into
-`apps/commands/registry` from `init()`, and the root `apps/commands` package is a
-facade that blank-imports every group. Application modules register via
-`commands.Register`, compiled-in plugins via `core/plugin.RegisterCommands` →
-`commands.RegisterPlugin`. Both CLI commands and whitelisted crontab in-process
-targets share one registry; shell strings are never executed. The terminal HTTP
-catalog (`/adminapi/terminal/*`, 4 groups / 13 fixed keys) lives separately in
-`apps/admin/handlers/devtools/terminal` and `apps/admin/services/devtools/terminal`.
+Framework commands are grouped like PHP `app/command` (`config`, `install`,
+`make`, `metadata`, `maintenance`, `plugin`) under `apps/commands/<group>/`;
+each group registers into `apps/commands/registry` from `init()`, and the root
+`apps/commands` package is a facade that blank-imports every group. Application
+modules register via `commands.Register`, compiled-in plugins via
+`core/plugin.RegisterCommands` → `commands.RegisterPlugin`. Both CLI commands
+and whitelisted crontab in-process targets share one registry; shell strings are
+never executed. `madong-mcp:serve`, `madong-mcp:list` and `madong-mcp:call` are
+registered in `apps/admin/mcp/stdio.go`; the terminal HTTP catalog
+(`/adminapi/terminal/*`, 4 groups / 13 fixed keys) lives in
+`apps/admin/handlers/devtools/terminal` and
+`apps/admin/services/devtools/terminal`.
 
 `madong.exe` is the release binary produced by `bash scripts/build-binary.sh`
 (`go build -o madong.exe .`); the binary name has nothing to do with the Go
@@ -118,8 +171,7 @@ bash scripts/cli.sh madong-download:template --mirror=gitee --method=zip --force
 ```
 
 Mirrors, repositories and template paths live in `config/install.json`
-(overridable via `config.local.json` or `MADONG_INSTALL_*` env vars); see
-`../manual/guide/install/source.md` for details, variants, patches and flags.
+(overridable via `config.local.json` or `MADONG_INSTALL_*` env vars).
 
 ## Plugin management
 
@@ -132,7 +184,7 @@ HTTP handlers in `apps/admin/handlers/plugin/` and CLI commands in
 | 同步源 | `POST /adminapi/plugin/sync` | `madong-plugin:sync` |
 | 单插件安装 / 卸载 | `GET /adminapi/plugin/{key}/install?source=local\|remote`, `GET /adminapi/plugin/{key}/uninstall` (SSE) | `madong-plugin:install`, `madong-plugin:uninstall` |
 | 批量安装 / 卸载 | `POST /adminapi/plugin/batch-install`, `POST /adminapi/plugin/batch-uninstall` (SSE, `keys` 或 `ids`) | `madong-plugin:batch-install`, `madong-plugin:batch-uninstall` |
-| 导出单插件 zip | `GET /adminapi/plugin/{key}/export` | `madong-plugin:export KEY [--out]` |
+| 导出单个插件 zip | `GET /adminapi/plugin/{key}/export` | `madong-plugin:export KEY [--out]` |
 | 全选/多选打包 zip | `POST /adminapi/plugin/develop/batch-build` 或 `POST /adminapi/plugin/batch-build` | `madong-plugin:batch-build [--keys\|--all]` |
 | 下载批量包 | `GET /adminapi/plugin/batch-download?file=batch_*.zip` | — |
 
@@ -153,8 +205,7 @@ Snowflake IDs >15 digits serialize as strings. Authenticated requests carry
 MCP: `POST/GET/DELETE /mcp` (Streamable HTTP) and `madong-mcp:serve` (STDIO) expose
 the 6 built-in tools plus plugin-registered tools. Authenticate with
 `X-Mcp-Api-Key` (dev default `dev-editor-key-local`) or `Authorization: Bearer <jwt>`;
-tool visibility follows the `mcp:*` permission codes. Details in
-`../manual/guide/backend/mcp/`.
+tool visibility follows the `mcp:*` permission codes.
 
 Frontend development: `cd ../template/admin && pnpm dev` (`VITE_NITRO_MOCK=false`
 already points `/adminapi` at `127.0.0.1:8500`). Production bundle in

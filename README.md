@@ -12,7 +12,6 @@
 
 `https://github.com/madong-code/madong-forge.git` 基于 `laravel/go` 的 `0.x` 分支
 （`upstream`）。仓库 Git 历史完整保留了上游提交与贡献者信息，在此之上叠加 Madong Go 版改造。
-上游的 Tag 不做镜像（本地可设置 `remote.upstream.tagOpt=--no-tags` 避免拉取）。
 
 框架版本通过 `go.mod` 中的 `go.laravel.com` 独立跟踪，与上游骨架解耦；骨架本身的变更
 从 `upstream` 对照后按需合并：
@@ -37,52 +36,80 @@ bash scripts/cli.sh serve   # HTTP :8500（数据库与地址见 .env 中的 DAT
 go test ./...
 ```
 
-`scripts/cli.sh` 是开发命令入口：自动发现插件 Go 包后执行 `go run . "$@"`，
-无需预先构建 `madong.exe`；`madong.exe` 仅由 `scripts/build-binary.sh` 在发布时生成。
+`scripts/cli.sh` 是开发命令入口：调用 `scripts/gen_plugin_imports.sh` 自动发现插件 Go 包，
+再执行 `GOWORK=off go run . "$@"`，无需预先构建 `madong.exe`；
+`madong.exe` 仅由 `scripts/build-binary.sh` 在发布时生成。
 
-需要 Go 1.27+ 且 `go` 在 `PATH` 中，`scripts/cli.sh` 会自动探测工具链；
+需要 Go 1.27+ 且 `go` 在 `PATH` 中，`scripts/cli.sh` 也会探测 `../.tools/go/bin`；
 使用自定义工具链时，执行原生 `go` 命令前请设置 `GOROOT` 与 `PATH`。
 
 ## 目录结构
 
-按应用分组的四层架构（单租户，无 `apps/platform`）。`bootstrap/app.go` 将
-`install`、`api`、`admin` 作为 `laravel.Package` 安装，每个应用通过
-`laravel.Registrar` 注册各自的路由、视图、翻译、命令、任务、监听器与服务；
-框架迁移与种子数据位于根目录 `database/`（插件自身的位于 `plugin/<key>/`）：
+按应用分组的四层架构（单租户，无 `apps/platform`）。`bootstrap/app.go` 通过
+`laravel.Options` 安装 `install`、`api`、`admin` 三个 `laravel.Package`，
+设置 API 前缀 `/adminapi` 与健康检查 `/up`，并在装配前执行 `config.Load()`、
+`shared.RegisterTranslations()` 与 `ApplyPluginExtensions()`。
 
 ```text
-apps/
-  admin/      admin.go, routes.go, web.go, dispatch.go, plugin_routes.go, views/, lang/,
-              handlers/<resource>/, services/<domain>/, mcp/, jobs/, listeners/, events/
-  api/        api.go, routes.go, dispatch.go, views/, lang/, handlers/web/, services/web/
-  install/    install.go, routes.go, web.go, lang/,
-              handlers/install/, services/install/
-  commands/   commands.go, schedule.go        # 命令中心门面 + crontab 调度
-              registry/                       # 共享注册表（CLI + 进程内目标）
-              internal/cmdutil/               # 分组辅助工具
-              config/ install/ make/ metadata/  # 仿 PHP app/command 分组，init() 自注册
-              maintenance/ plugin/
-  shared/     shared.go, current_user.go, static.go, lang/, models/, enum/, middleware/
-database/     factories/, migrations/, schema/, seeders/  （框架应用）
+.
+├── main.go                      入口，调用 bootstrap.Options()
+├── go.mod / go.sum              module madong，依赖 go.laravel.com v0.7.0
+├── go.work / go.work.sum        workspace：. 与 ./plugin
+├── AGENTS.md                    架构与开发约定
+├── bootstrap/app.go             应用装配（Packages / Routes / Drivers）
+├── apps/
+│   ├── admin/                   后台 /adminapi/*（admin.go、routes.go、web.go、dispatch.go、
+│   │                            plugin_routes.go；handlers/、services/、mcp/、jobs/、listeners/、lang/）
+│   ├── api/                     前台站点 API（api.go、routes.go、dispatch.go、plugin_routes.go；
+│   │                            handlers/web/、services/web/、lang/）
+│   ├── install/                 安装向导（install.go、routes.go、web.go；
+│   │                            handlers/install/、services/install/、lang/）
+│   ├── commands/                命令中心（commands.go、schedule.go、registry/、internal/cmdutil/；
+│   │                            config/、install/、make/、metadata/、maintenance/、plugin/ 分组）
+│   └── shared/                  公共代码（shared.go、current_user.go、static.go；
+│                                middleware/、models/、enum/）
+├── core/
+│   ├── crud/                    通用 CRUD 与输出格式化
+│   ├── foundation/              captcha/、enums/、envelope/、jwt/、query/、rsa/、snowflake/、sse/、tree/
+│   ├── lang/                    应用语言包注册
+│   ├── mcp/                     MCP 协议核心与编译期工具注册表
+│   └── plugin/                  插件引擎（安装、卸载、同步、菜单、迁移、市场、批量打包等）
+├── config/                      app.json、install.json、mcp.json、config.go
+├── database/
+│   ├── migrations/              users、cache、jobs、system、member、generate、web、review 表迁移
+│   ├── schema/                  表结构定义
+│   └── seeders/                 种子数据与 data/ JSON
+├── lang/                        框架兜底语言包（zh_CN/、en/）
+├── plugin/
+│   ├── go.mod / go.sum          madong/plugin workspace 模块
+│   └── madong_demo/             示例插件（register.go、config/、internal/、public/、resource/）
+├── public/                      admin/、install/ 静态 SPA 及 favicon.ico、logo.png
+├── scripts/                     cli.sh、build-binary.sh、check.sh、dev.sh、gen_plugin_imports.sh 等
+├── storage/                     运行时状态（plugin/、install.lock、framework/、logs/）
+└── tests/                       tests.go、feature/、fixtures/golden/
 ```
 
-1. 入口层：`apps/<app>/routes.go`、`web.go`、生成的 `dispatch.go`、`apps/shared/middleware/`
-2. 表现层：`apps/<app>/handlers/<resource>/` —— 参数解析与 `envelope` 响应，不直接调用 `db.Table`
-3. 应用/领域层：`apps/<app>/services/<domain>/` —— 业务逻辑与查询；CLI 命令、任务与监听器直接调用 `services/`
-4. 数据与基础设施层：`apps/shared/models/`、`apps/shared/enum/`、根目录 `database/`（迁移/种子/结构/工厂）、`core/`、`config/`、`lang/`
+分层约定：
+
+1. 入口层：`apps/<app>/routes.go`、`web.go`、`dispatch.go`、`plugin_routes.go`、`apps/shared/middleware/`
+2. 表现层：`apps/<app>/handlers/` —— 请求解析、校验与 `envelope` 响应，不直接调用 `db.Table`
+3. 应用/领域层：`apps/<app>/services/` —— 业务逻辑与数据库查询；CLI 命令、任务与监听器直接调用 `services/`
+4. 数据与基础设施层：`apps/shared/models/`、`apps/shared/enum/`、`database/`、`core/`、`config/`、`lang/`
 
 `/install` 向导从 `public/install` 以静态 SPA 方式提供共用安装前端
 （`https://github.com/madong-code/install`），其 JSON/SSE 接口位于 `/adminapi/install/*`。
-各应用自行维护 `lang/{zh_CN,en}` 语言包，根目录 `lang/` 提供框架兜底文案。
+`apps/admin/`、`apps/api/`、`apps/install/` 各自维护 `lang/{zh_CN,en}` 语言包，
+根目录 `lang/` 提供框架兜底文案。
 
-项目没有 `dao/` 或 `schema/` 层。`core/mcp/` 负责 MCP 协议核心与编译期工具注册表
-（不依赖 `apps/`）；`apps/admin/mcp/` 注册 6 个内置工具及 HTTP/STDIO 传输，
-`apps/admin/services/mcp/` 实现受限的 `db_query` 服务，插件可通过 `init()` 中的
-`coremcp.Register` 从 `plugin/<key>/internal/mcp/` 注册工具。配置位于 `config/mcp.json`，
-支持 `config.local.json` 与 `MADONG_MCP_*` 环境变量覆盖；详见 `../manual/guide/backend/mcp/`。
+`core/mcp/` 不依赖 `apps/`；`apps/admin/mcp/` 注册 6 个内置工具
+（`cache_clear`、`config_read`、`admin_account_query`、`db_query`、`job_trigger`、`tool_catalog`）
+及 HTTP/STDIO 传输，`apps/admin/services/mcp/db_query.go` 实现受限只读查询，
+插件通过 `init()` 中的 `coremcp.Register` 从 `plugin/<key>/internal/mcp/` 注册工具。
+MCP 配置位于 `config/mcp.json`，支持 `config.local.json` 与 `MADONG_MCP_*` 环境变量覆盖；
+更多架构约定见 `AGENTS.md`。
 
-插件 Go 代码放在 `plugin/<key>/internal/`（`handlers/{admin,api}/`、`services/`、`models/`、
-`middleware/`、`routes/`、`commands/`、`enum/`、`lang/`、`mcp/`），与 `config/`、`resource/` 同级；
+插件 Go 代码放在 `plugin/<key>/internal/`（`handlers/`、`services/`、`models/`、`middleware/`、
+`routes/`、`commands/`、`enum/`、`lang/`、`mcp/`），与 `config/`、`resource/` 同级；
 Go 的 `internal` 规则阻止宿主与其他插件导入插件内部包，跨插件交互需通过 `core/plugin` 注册或共享数据表。
 可写运行时状态位于 `storage/plugin/`。
 
@@ -100,13 +127,15 @@ bash scripts/cli.sh madong-mcp:call tool_catalog '{"keyword":"demo"}'
 bash scripts/cli.sh serve --port 8500
 ```
 
-框架命令仿 PHP `app/command` 分组（`config`、`make`、`metadata`、`maintenance`、`plugin`）
-放在 `apps/commands/<group>/`；每组在 `init()` 中注册到 `apps/commands/registry`，
-根 `apps/commands` 包作为门面空导入所有分组。应用模块通过 `commands.Register` 注册，
-内置插件通过 `core/plugin.RegisterCommands` → `commands.RegisterPlugin` 注册。
-CLI 命令与 crontab 白名单进程内目标共用同一注册表，绝不执行 shell 字符串。
-终端 HTTP 命令目录（`/adminapi/terminal/*`，4 组 / 13 个固定 key）独立位于
-`apps/admin/handlers/devtools/terminal` 与 `apps/admin/services/devtools/terminal`。
+框架命令按 PHP `app/command` 风格分组（`config`、`install`、`make`、`metadata`、
+`maintenance`、`plugin`）放在 `apps/commands/<group>/`；每组在 `init()` 中注册到
+`apps/commands/registry`，根 `apps/commands` 包作为门面空导入所有分组。
+应用模块通过 `commands.Register` 注册，内置插件通过 `core/plugin.RegisterCommands` →
+`commands.RegisterPlugin` 注册。CLI 命令与 crontab 白名单进程内目标共用同一注册表，
+不执行 shell 字符串。`madong-mcp:serve`、`madong-mcp:list`、`madong-mcp:call`
+在 `apps/admin/mcp/stdio.go` 注册；终端白名单命令目录（`/adminapi/terminal/*`，
+4 组 / 13 个固定 key）位于 `apps/admin/handlers/devtools/terminal` 与
+`apps/admin/services/devtools/terminal`。
 
 `madong.exe` 是 `bash scripts/build-binary.sh` 生成的发布二进制
 （等价于 `go build -o madong.exe .`），其名称与 Go `module` 名无关。
@@ -120,8 +149,7 @@ bash scripts/cli.sh madong-download:template --mirror=gitee --method=zip --force
 ```
 
 镜像、仓库与模板路径配置在 `config/install.json`
-（可通过 `config.local.json` 或 `MADONG_INSTALL_*` 环境变量覆盖）；
-变体、补丁与参数详见 `../manual/guide/install/source.md`。
+（可通过 `config.local.json` 或 `MADONG_INSTALL_*` 环境变量覆盖）。
 
 ## 插件管理
 
@@ -153,7 +181,6 @@ SSE 流通过 `?token=Bearer%20...` 传递令牌。
 MCP：`POST/GET/DELETE /mcp`（Streamable HTTP）与 `madong-mcp:serve`（STDIO）提供
 6 个内置工具及插件注册工具。使用 `X-Mcp-Api-Key`（开发默认值 `dev-editor-key-local`）
 或 `Authorization: Bearer <jwt>` 鉴权；工具可见性遵循 `mcp:*` 权限码。
-详见 `../manual/guide/backend/mcp/`。
 
 前端开发：`cd ../template/admin && pnpm dev`（`VITE_NITRO_MOCK=false` 已将 `/adminapi`
 指向 `127.0.0.1:8500`）。`../template/admin/dist` 的生产构建产物由 `/admin` 提供服务。
