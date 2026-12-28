@@ -13,6 +13,7 @@ import (
 	_ "madong/plugin/madong_demo/internal/mcp"
 	"madong/plugin/madong_demo/internal/routes"
 	svcn "madong/plugin/madong_demo/internal/services/note"
+	_ "madong/plugin/madong_demo/resource/database/migrations"
 )
 
 //go:embed internal/lang/zh_CN/common.json

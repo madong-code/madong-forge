@@ -54,6 +54,17 @@ type TranslationRegistration struct {
 	Data      map[string]any
 }
 
+// MigrationRegistration is a compile-time plugin database migration. Name is
+// the versioned migration base (without .up.sql), recorded in the framework
+// migrations table as "plugin:<PluginKey>:<Name>". Up/Down mirror db.Migration
+// and schema.Blueprint functions used by database/migrations.
+type MigrationRegistration struct {
+	PluginKey string
+	Name      string
+	Up        func(context.Context) error
+	Down      func(context.Context) error
+}
+
 // Extensions is the compiled-in plugin extension set (gfast boot/register +
 // mounter pattern; Windows cannot dlopen Go plugins).
 type Extensions struct {
@@ -62,6 +73,7 @@ type Extensions struct {
 	Events       []EventRegistration
 	Enums        []EnumRegistration
 	Translations []TranslationRegistration
+	Migrations   []MigrationRegistration
 }
 
 var (
@@ -180,6 +192,26 @@ func RegisterTranslations(translations ...TranslationRegistration) {
 	ext.Translations = append(ext.Translations, translations...)
 }
 
+// RegisterMigrations appends compile-time plugin migrations.
+func RegisterMigrations(migrations ...MigrationRegistration) {
+	extMu.Lock()
+	defer extMu.Unlock()
+	ext.Migrations = append(ext.Migrations, migrations...)
+}
+
+// MigrationsFor returns one plugin's migrations sorted by version name.
+func MigrationsFor(key string) []MigrationRegistration {
+	all := Collected().Migrations
+	out := make([]MigrationRegistration, 0, len(all))
+	for _, m := range all {
+		if m.PluginKey == key {
+			out = append(out, m)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
 // Collected returns a snapshot of all registered extensions.
 func Collected() Extensions {
 	extMu.Lock()
@@ -190,6 +222,7 @@ func Collected() Extensions {
 		Events:       append([]EventRegistration(nil), ext.Events...),
 		Enums:        append([]EnumRegistration(nil), ext.Enums...),
 		Translations: append([]TranslationRegistration(nil), ext.Translations...),
+		Migrations:   append([]MigrationRegistration(nil), ext.Migrations...),
 	}
 }
 

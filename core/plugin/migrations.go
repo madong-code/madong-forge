@@ -14,56 +14,114 @@ import (
 
 // Plugin database lifecycle lives in resource/database:
 //
-//	migrations/0000_01_01_000000_create_demo_notes.up.sql
-//	migrations/0000_01_01_000000_create_demo_notes.down.sql
+//	migrations/0000_01_01_000000_create_demo_notes.go   (Go migrations, preferred)
+//	migrations/*.up.sql / *.down.sql                    (declarative SQL files)
 //	seeders/demo_notes.json
 //
-// Migrations are versioned and recorded in the framework's `migrations` table
-// under the `plugin:<key>:<name>` namespace, so installs, upgrades and
-// uninstalls all follow the same deterministic lifecycle as the host app.
-// One-off install.sql / uninstall.sql scripts are intentionally not supported.
+// Go migrations match database/migrations in the framework: db.Migration
+// functions registered at compile time via core/plugin.RegisterMigrations.
+// Versioned SQL files remain supported for packages installed dynamically at
+// runtime. Both are recorded in the framework `migrations` table under the
+// `plugin:<key>:<name>` namespace, so installs, upgrades and uninstalls all
+// follow the same deterministic lifecycle. One-off install.sql / uninstall.sql
+// scripts are intentionally not supported.
 
 const pluginMigrationNamespace = "plugin:"
 
-// RunMigrations applies versioned *.up.sql files through db.Migrator and then
+type migrationSteps struct {
+	up   map[string]func(context.Context) error
+	down map[string]func(context.Context) error
+}
+
+// collectMigrations merges compiled-in Go migrations with versioned SQL files.
+// Go registration wins on name conflicts; SQL files with the same base name as
+// a Go migration are ignored to keep previews of the same version consistent.
+func collectMigrations(p Paths, key string) (migrationSteps, error) {
+	steps := migrationSteps{
+		up:   map[string]func(context.Context) error{},
+		down: map[string]func(context.Context) error{},
+	}
+
+	for _, reg := range MigrationsFor(key) {
+		if reg.Name == "" || reg.Up == nil {
+			return steps, fmt.Errorf("插件 %s 迁移缺少名称或 Up 函数", key)
+		}
+		steps.up[reg.Name] = reg.Up
+		if reg.Down != nil {
+			steps.down[reg.Name] = reg.Down
+		}
+	}
+
+	dir := p.MigrationsDir(key)
+	upFiles, err := sortedSQLFiles(dir, ".up.sql")
+	if err != nil {
+		return steps, err
+	}
+	for _, file := range upFiles {
+		base := strings.TrimSuffix(filepath.Base(file), ".up.sql")
+		if _, exists := steps.up[base]; exists {
+			continue
+		}
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			return steps, err
+		}
+		statements := splitSQL(string(raw))
+		steps.up[base] = func(ctx context.Context) error {
+			for _, statement := range statements {
+				if _, err := db.Unprepared(ctx, statement); err != nil {
+					return fmt.Errorf("迁移 %s 执行失败: %w", base, err)
+				}
+			}
+			return nil
+		}
+		down := filepath.Join(dir, base+".down.sql")
+		steps.down[base] = func(ctx context.Context) error {
+			raw, err := os.ReadFile(down)
+			if err != nil {
+				return fmt.Errorf("缺少回滚脚本 %s: %w", filepath.Base(down), err)
+			}
+			for _, statement := range splitSQL(string(raw)) {
+				if _, err := db.Unprepared(ctx, statement); err != nil {
+					return fmt.Errorf("回滚迁移 %s 失败: %w", base, err)
+				}
+			}
+			return nil
+		}
+	}
+
+	return steps, nil
+}
+
+// RunMigrations applies pending plugin migrations through db.Migrator and then
 // inserts declarative JSON seeders. It returns the number of applied
 // migrations plus inserted seed rows.
 func RunMigrations(ctx context.Context, p Paths, key string) (int, error) {
-	dir := p.MigrationsDir(key)
-	seedDir := p.SeedersDir(key)
-
-	upFiles, err := sortedSQLFiles(dir, ".up.sql")
+	steps, err := collectMigrations(p, key)
 	if err != nil {
 		return 0, err
 	}
-	seedFiles, err := sortedJSONFiles(seedDir)
+	seedFiles, err := sortedJSONFiles(p.SeedersDir(key))
 	if err != nil {
 		return 0, err
 	}
-	if len(upFiles) == 0 && len(seedFiles) == 0 {
+	if len(steps.up) == 0 && len(seedFiles) == 0 {
 		return 0, nil
 	}
 
 	applied := 0
-	if len(upFiles) > 0 {
-		migrations := make([]db.Migration, 0, len(upFiles))
-		for _, file := range upFiles {
-			base := strings.TrimSuffix(filepath.Base(file), ".up.sql")
-			raw, err := os.ReadFile(file)
-			if err != nil {
-				return 0, err
-			}
-			statements := splitSQL(string(raw))
+	if len(steps.up) > 0 {
+		names := make([]string, 0, len(steps.up))
+		for name := range steps.up {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		migrations := make([]db.Migration, 0, len(names))
+		for _, name := range names {
+			run := steps.up[name]
 			migrations = append(migrations, db.Migration{
-				Name: pluginMigrationNamespace + key + ":" + base,
-				Run: func(ctx context.Context) error {
-					for _, statement := range statements {
-						if _, err := db.Unprepared(ctx, statement); err != nil {
-							return fmt.Errorf("迁移 %s 执行失败: %w", base, err)
-						}
-					}
-					return nil
-				},
+				Name: pluginMigrationNamespace + key + ":" + name,
+				Run:  run,
 			})
 		}
 
@@ -125,8 +183,9 @@ func RunSeeders(ctx context.Context, p Paths, key string) (int, error) {
 	return inserted, nil
 }
 
-// RollbackMigrations reverses applied plugin migrations in reverse order when
-// the package ships *.down.sql files, then removes their migration records.
+// RollbackMigrations reverses applied plugin migrations in reverse order using
+// the Go Down function or *.down.sql script, then removes their migration
+// records.
 func RollbackMigrations(ctx context.Context, p Paths, key string) error {
 	prefix := pluginMigrationNamespace + key + ":"
 	records, err := db.Select[struct {
@@ -135,22 +194,25 @@ func RollbackMigrations(ctx context.Context, p Paths, key string) error {
 	if err != nil {
 		return err
 	}
+	if len(records) == 0 {
+		return nil
+	}
 
-	dir := p.MigrationsDir(key)
+	steps, err := collectMigrations(p, key)
+	if err != nil {
+		return err
+	}
 	for _, record := range records {
 		if !strings.HasPrefix(record.Migration, prefix) {
 			continue
 		}
 		base := strings.TrimPrefix(record.Migration, prefix)
-		down := filepath.Join(dir, base+".down.sql")
-		raw, err := os.ReadFile(down)
-		if err != nil {
-			return fmt.Errorf("缺少回滚脚本 %s: %w", filepath.Base(down), err)
+		down, ok := steps.down[base]
+		if !ok {
+			return fmt.Errorf("缺少回滚脚本 %s: %w", base+".down.sql", os.ErrNotExist)
 		}
-		for _, statement := range splitSQL(string(raw)) {
-			if _, err := db.Unprepared(ctx, statement); err != nil {
-				return fmt.Errorf("回滚迁移 %s 失败: %w", base, err)
-			}
+		if err := down(ctx); err != nil {
+			return fmt.Errorf("回滚迁移 %s 失败: %w", base, err)
 		}
 		if _, err := db.Table("migrations").WhereEq("migration", record.Migration).Delete(ctx); err != nil {
 			return err

@@ -13,7 +13,7 @@
 //	    plugin.json                 plugin info / manifest
 //	    installed.json              install marker (never packed into releases)
 //	  resource/
-//	    database/migrations/        versioned *.up.sql / *.down.sql via db.Migrator
+//	    database/migrations/        compile-time Go migrations (preferred) or *.up.sql / *.down.sql
 //	    database/seeders/           declarative *.json row seeds
 //	    data/menu/admin.json
 //	    template/{admin,web}/       -> template/admin/src/plugin/{key}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/schema"
 	"madong/apps/shared/enum"
 	corelang "madong/core/lang"
 	coreplugin "madong/core/plugin"
@@ -152,6 +153,19 @@ func TestDemoPluginOneStopFlow(t *testing.T) {
 	}](ctx, "SELECT migration FROM migrations WHERE migration LIKE ?", "plugin:"+key+":%")
 	if err != nil || len(migrationRows) != 1 || migrationRows[0].Migration != "plugin:"+key+":0000_01_01_000000_create_demo_notes" {
 		t.Fatalf("plugin migration record missing: %+v, err=%v", migrationRows, err)
+	}
+	columns, err := schema.Columns(ctx, "demo_notes")
+	if err != nil {
+		t.Fatalf("inspect demo_notes columns: %v", err)
+	}
+	colTypes := map[string]string{}
+	colComments := map[string]string{}
+	for _, col := range columns {
+		colTypes[col.Name] = col.Type
+		colComments[col.Name] = col.Comment
+	}
+	if colTypes["id"] != "bigint" || colTypes["created_at"] != "int" || colTypes["status"] != "tinyint" || colComments["title"] != "便签标题" {
+		t.Fatalf("Go migration schema mismatch: types=%+v comments=%+v", colTypes, colComments)
 	}
 	pluginRow, err := db.Table("sys_plugin").WhereEq("key", key).First[struct {
 		ID          int64  `db:"id"`

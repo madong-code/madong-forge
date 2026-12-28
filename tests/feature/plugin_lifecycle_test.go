@@ -200,6 +200,10 @@ func TestCompileTimePluginExtensions(t *testing.T) {
 		File:      "common",
 		Data:      map[string]any{"hello": "编译期插件"},
 	})
+	plugin.RegisterMigrations(plugin.MigrationRegistration{
+		PluginKey: "ext_test",
+		Name:      "0000_01_01_000000_create_ext_test",
+	})
 	plugin.RegisterRoutes(plugin.RouteRegistration{
 		Method: "GET", Path: "/plugin-ext/ping", Permission: "",
 		Handler: func(*web.Request) *web.Response { return nil },
@@ -209,8 +213,11 @@ func TestCompileTimePluginExtensions(t *testing.T) {
 		Handler: func(*web.Request) *web.Response { return nil },
 	})
 
-	if ext := plugin.Collected(); len(ext.Enums) != 1 || len(ext.Translations) != 1 || len(ext.Routes) != 2 {
+	if ext := plugin.Collected(); len(ext.Enums) != 1 || len(ext.Translations) != 1 || len(ext.Routes) != 2 || len(ext.Migrations) != 1 {
 		t.Fatalf("collected extensions = %#v", ext)
+	}
+	if got := plugin.MigrationsFor("ext_test"); len(got) != 1 || got[0].Name != "0000_01_01_000000_create_ext_test" {
+		t.Fatalf("registered migrations = %+v", got)
 	}
 	if admin := plugin.RoutesFor(plugin.GroupAdmin); len(admin) != 1 || admin[0].Path != "/plugin-ext/ping" {
 		t.Fatalf("admin routes = %#v", admin)

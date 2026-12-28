@@ -19,7 +19,8 @@ import (
 // plugins/{key} packages plus the sys_plugin registry, the zip build, and
 // the madong delegation (auth-info) pair. The PHP scaffold generated a PHP
 // class tree; the Go packages are declarative, so the scaffold writes
-// config/plugin.json + resource/database/migrations/*.up.sql & *.down.sql +
+// config/plugin.json + resource/database/migrations/*.up.sql & *.down.sql
+// (for runtime-installed packages; baked plugins may register Go migrations) +
 // resource/database/seeders/*.json + resource/data/menu/admin.json + .gitignore.
 
 // tinyPNG is a 1x1 transparent PNG used as the icon/cover placeholder.
