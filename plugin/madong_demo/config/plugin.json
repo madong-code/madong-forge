@@ -5,6 +5,10 @@
   "author": "madong",
   "version": "1.0.0",
   "type": "madong:app",
+  "template": {
+    "admin": "template/admin/src/plugin",
+    "web": "template/web/app/plugin"
+  },
   "uninstall": {
     "drop_tables": true,
     "remove_dependencies": true,

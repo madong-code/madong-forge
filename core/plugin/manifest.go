@@ -20,7 +20,16 @@ type Manifest struct {
 	Icon        string          `json:"icon"`
 	Cover       string          `json:"cover"`
 	SupportApp  json.RawMessage `json:"support_app"`
-	Require     struct {
+	// Template overrides the frontend deployment base per endpoint
+	// (e.g. {"admin": "template/standalone/plugin"}), relative to the
+	// project root. The plugin key directory is appended to the base.
+	Template map[string]string `json:"template,omitempty"`
+	// Resource overrides plugin-local asset roots; template defaults to
+	// "resource/template" (mirrors PHP core/business/config/plugin.php).
+	Resource struct {
+		Template string `json:"template,omitempty"`
+	} `json:"resource,omitempty"`
+	Require struct {
 		Composer map[string]string `json:"composer"`
 		Plugins  []string          `json:"plugins"`
 	} `json:"require"`

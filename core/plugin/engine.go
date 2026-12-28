@@ -91,6 +91,13 @@ func Install(ctx context.Context, p Paths, key, mode string, send Sender) error 
 		return sendError(send, report.Message, report)
 	}
 
+	hooks, _ := InstallHooksFor(key)
+	if hooks.BeforeInstall != nil {
+		if err := hooks.BeforeInstall(ctx, p, key, manifest.Version, send); err != nil {
+			return sendError(send, err.Error(), nil)
+		}
+	}
+
 	// Versioned migrations + declarative seeders under resource/database.
 	if err := sendProgress(send, "执行迁移与种子", 50, nil); err != nil {
 		return err
@@ -104,7 +111,12 @@ func Install(ctx context.Context, p Paths, key, mode string, send Sender) error 
 		return err
 	}
 
-	menuCount, err := InsertPluginMenus(ctx, p, key)
+	var menuCount int
+	if hooks.InstallMenus != nil {
+		menuCount, err = hooks.InstallMenus(ctx, p, key, send)
+	} else {
+		menuCount, err = InsertPluginMenus(ctx, p, key)
+	}
 	if err != nil {
 		return sendError(send, err.Error(), nil)
 	}
@@ -113,7 +125,12 @@ func Install(ctx context.Context, p Paths, key, mode string, send Sender) error 
 		return err
 	}
 
-	templates, err := CopyTemplates(p, key)
+	var templates []TemplateResult
+	if hooks.InstallTemplates != nil {
+		templates, err = hooks.InstallTemplates(ctx, p, key, send)
+	} else {
+		templates, err = CopyTemplates(p, key)
+	}
 	if err != nil {
 		return sendError(send, err.Error(), nil)
 	}
@@ -153,6 +170,12 @@ func Install(ctx context.Context, p Paths, key, mode string, send Sender) error 
 		return err
 	}
 
+	if hooks.AfterInstall != nil {
+		if err := hooks.AfterInstall(ctx, p, key, manifest.Version, send); err != nil {
+			return sendError(send, err.Error(), nil)
+		}
+	}
+
 	_ = logPluginAction(ctx, key, "install", "", manifest.Version)
 
 	return sendCompleted(send, "插件安装完成", map[string]any{
@@ -179,6 +202,13 @@ func Uninstall(ctx context.Context, p Paths, key string, send Sender) error {
 		return err
 	}
 
+	hooks, _ := InstallHooksFor(key)
+	if hooks.BeforeUninstall != nil {
+		if err := hooks.BeforeUninstall(ctx, p, key, manifest.Version, send); err != nil {
+			return sendError(send, err.Error(), nil)
+		}
+	}
+
 	if manifest.Uninstall.DropTables {
 		if err := sendProgress(send, "回滚迁移", 30, nil); err != nil {
 			return err
@@ -193,7 +223,12 @@ func Uninstall(ctx context.Context, p Paths, key string, send Sender) error {
 		return err
 	}
 
-	if _, err := ClearPluginMenus(ctx, key); err != nil {
+	if hooks.UninstallMenus != nil {
+		_, err = hooks.UninstallMenus(ctx, key, send)
+	} else {
+		_, err = ClearPluginMenus(ctx, key)
+	}
+	if err != nil {
 		return sendError(send, err.Error(), nil)
 	}
 
@@ -201,7 +236,12 @@ func Uninstall(ctx context.Context, p Paths, key string, send Sender) error {
 		return err
 	}
 
-	if err := DeleteTemplates(p, key); err != nil {
+	if hooks.UninstallTemplates != nil {
+		err = hooks.UninstallTemplates(ctx, p, key, send)
+	} else {
+		err = DeleteTemplates(p, key)
+	}
+	if err != nil {
 		return sendError(send, err.Error(), nil)
 	}
 
@@ -221,6 +261,12 @@ func Uninstall(ctx context.Context, p Paths, key string, send Sender) error {
 		return sendError(send, err.Error(), nil)
 	}
 	_, _ = db.Table("sys_plugin").WhereEq("key", key).Update(ctx, db.Values{"installed_at": nil})
+
+	if hooks.AfterUninstall != nil {
+		if err := hooks.AfterUninstall(ctx, p, key, manifest.Version, send); err != nil {
+			return sendError(send, err.Error(), nil)
+		}
+	}
 
 	_ = logPluginAction(ctx, key, "uninstall", manifest.Version, "")
 

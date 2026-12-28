@@ -27,6 +27,10 @@ type PluginConfig struct {
 	Runtime       string `json:"runtime"`
 	AdminTemplate string `json:"admin_template"`
 	WebTemplate   string `json:"web_template"`
+	// Explicit flags mark local/env overrides so a plugin's manifest template
+	// default cannot silently override deployment-level configuration.
+	AdminTemplateOverride bool `json:"-"`
+	WebTemplateOverride   bool `json:"-"`
 }
 
 type LangConfig struct {
@@ -242,9 +246,11 @@ func merge(dst, src *Config) {
 	}
 	if src.Plugin.AdminTemplate != "" {
 		dst.Plugin.AdminTemplate = src.Plugin.AdminTemplate
+		dst.Plugin.AdminTemplateOverride = true
 	}
 	if src.Plugin.WebTemplate != "" {
 		dst.Plugin.WebTemplate = src.Plugin.WebTemplate
+		dst.Plugin.WebTemplateOverride = true
 	}
 	if src.Lang.Default != "" {
 		dst.Lang.Default = src.Lang.Default
@@ -397,9 +403,11 @@ func applyEnv(cfg *Config) {
 	}
 	if v := os.Getenv("MADONG_PLUGIN_ADMIN_TEMPLATE"); v != "" {
 		cfg.Plugin.AdminTemplate = v
+		cfg.Plugin.AdminTemplateOverride = true
 	}
 	if v := os.Getenv("MADONG_PLUGIN_WEB_TEMPLATE"); v != "" {
 		cfg.Plugin.WebTemplate = v
+		cfg.Plugin.WebTemplateOverride = true
 	}
 	if v := os.Getenv("MADONG_LANG_DEFAULT"); v != "" {
 		cfg.Lang.Default = v

@@ -17,12 +17,8 @@ import (
 	"testing"
 )
 
-func writePluginFixture(t *testing.T, root, key, version string, modern bool) plugin.Paths {
+func writePluginFixture(t *testing.T, base, root, key, version string, modern bool) plugin.Paths {
 	t.Helper()
-	base, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
-	}
 	pkg := filepath.Join(root, key)
 	sqlDir := filepath.Join(pkg, "resource", "database")
 	var menuPath, adminTemplate, manifestPath string
@@ -96,7 +92,11 @@ func TestPluginLifecycleNewLayout(t *testing.T) {
 	config.LoadFrom("..")
 
 	key := "lifecycle_new"
-	p := writePluginFixture(t, root, key, "1.0.0", true)
+	base, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := writePluginFixture(t, base, root, key, "1.0.0", true)
 	send, names := collectEvents(t)
 	client := tests.New(t)
 	ctx := client.Context()
@@ -170,7 +170,11 @@ func TestPluginLegacyLayout(t *testing.T) {
 	config.LoadFrom("..")
 
 	key := "lifecycle_legacy"
-	p := writePluginFixture(t, root, key, "1.0.0", false)
+	base, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := writePluginFixture(t, base, root, key, "1.0.0", false)
 	send, names := collectEvents(t)
 	ctx := tests.New(t).Context()
 	if err := plugin.Install(ctx, p, key, "local", send); err != nil {
@@ -182,6 +186,55 @@ func TestPluginLegacyLayout(t *testing.T) {
 	send, _ = collectEvents(t)
 	if err := plugin.Uninstall(ctx, p, key, send); err != nil {
 		t.Fatalf("legacy uninstall: %v", err)
+	}
+}
+
+func TestPluginTemplateConfigOverride(t *testing.T) {
+	tmp := t.TempDir()
+	workspace := filepath.Join(tmp, "workspace")
+	backend := filepath.Join(workspace, "backend")
+	root := filepath.Join(backend, "plugin")
+	runtime := filepath.Join(backend, "storage", "plugin")
+	for _, dir := range []string{
+		filepath.Join(workspace, "template", "admin"),
+		filepath.Join(workspace, "template", "web"),
+	} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("MADONG_PLUGIN_ROOT", root)
+	t.Setenv("MADONG_PLUGIN_RUNTIME", runtime)
+	// No MADONG_PLUGIN_*_TEMPLATE override: manifest template config applies.
+	config.LoadFrom("..")
+
+	key := "template_override"
+	p := writePluginFixture(t, backend, root, key, "1.0.0", true)
+	manifest := `{"key":"` + key + `","title":"Template Override","version":"1.0.0","type":"madong:app","template":{"admin":"template/standalone/plugin"}}`
+	if err := os.WriteFile(p.ManifestPath(key), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	send, _ := collectEvents(t)
+	ctx := tests.New(t).Context()
+	if err := plugin.Install(ctx, p, key, "local", send); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	custom := filepath.Join(workspace, "template", "standalone", "plugin", key, "views", key, "index.vue")
+	if _, err := os.Stat(custom); err != nil {
+		t.Fatalf("manifest template target not deployed: %v", err)
+	}
+	defaultTarget := filepath.Join(p.AdminTemplateDir(key), "views", key, "index.vue")
+	if _, err := os.Stat(defaultTarget); !os.IsNotExist(err) {
+		t.Fatalf("default template target should remain unused: %v", err)
+	}
+
+	send, _ = collectEvents(t)
+	if err := plugin.Uninstall(ctx, p, key, send); err != nil {
+		t.Fatalf("uninstall: %v", err)
+	}
+	if _, err := os.Stat(custom); !os.IsNotExist(err) {
+		t.Fatalf("manifest template target should be removed on uninstall: %v", err)
 	}
 }
 

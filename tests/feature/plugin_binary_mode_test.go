@@ -34,7 +34,11 @@ func TestPluginBinaryModeLifecycle(t *testing.T) {
 	})
 
 	key := "binary_mode_demo"
-	p := writePluginFixture(t, root, key, "1.0.0", true)
+	backendBase, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := writePluginFixture(t, backendBase, root, key, "1.0.0", true)
 	if err := os.WriteFile(p.ManifestPath(key), []byte(`{"key":"`+key+`","title":"Binary Mode Demo","version":"1.0.0","type":"madong:app","uninstall":{"drop_tables":true}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}

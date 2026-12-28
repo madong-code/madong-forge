@@ -34,6 +34,7 @@ import (
 	"madong/config"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func anchored(base, p string) string {
@@ -180,19 +181,47 @@ func (p Paths) MenuPath(key string) string {
 }
 
 func (p Paths) AdminSourceDir(key string) string {
-	return firstOrPreferredDir(
-		filepath.Join(p.ResourceDir(key), "template", "admin"),
-		filepath.Join(p.legacyAppDir(key), "resource", "template", "admin"),
-		filepath.Join(p.pluginDir(key), "admin"),
-	)
+	return p.TemplateSourceDir(key, "admin", nil)
 }
 
 func (p Paths) WebSourceDir(key string) string {
+	return p.TemplateSourceDir(key, "web", nil)
+}
+
+// TemplateSourceDir resolves the plugin-local frontend source for one endpoint.
+// Manifest.Resource.Template overrides the default "resource/template" root.
+func (p Paths) TemplateSourceDir(key, endpoint string, m *Manifest) string {
+	root := "resource/template"
+	if m != nil && strings.TrimSpace(m.Resource.Template) != "" {
+		root = strings.Trim(m.Resource.Template, "/")
+	}
 	return firstOrPreferredDir(
-		filepath.Join(p.ResourceDir(key), "template", "web"),
-		filepath.Join(p.legacyAppDir(key), "resource", "template", "web"),
-		filepath.Join(p.pluginDir(key), "web"),
+		filepath.Join(p.pluginDir(key), filepath.FromSlash(root), endpoint),
+		filepath.Join(p.legacyAppDir(key), "resource", "template", endpoint),
+		filepath.Join(p.pluginDir(key), endpoint),
 	)
+}
+
+// TemplateTargetDir resolves the deployment base for one endpoint. Manifest
+// overrides take precedence over config/app.json's plugin.*_template defaults;
+// the plugin key directory is always appended to the base.
+func (p Paths) TemplateTargetDir(key, endpoint string, m *Manifest) string {
+	cfg := config.Get().Plugin
+	if endpoint == "web" && cfg.WebTemplateOverride {
+		return p.WebTemplateDir(key)
+	}
+	if endpoint != "web" && cfg.AdminTemplateOverride {
+		return p.AdminTemplateDir(key)
+	}
+	if m != nil {
+		if override := strings.TrimSpace(m.Template[endpoint]); override != "" {
+			return filepath.Join(anchored(p.Project, override), key)
+		}
+	}
+	if endpoint == "web" {
+		return p.WebTemplateDir(key)
+	}
+	return p.AdminTemplateDir(key)
 }
 
 // RuntimeDir is the writable plugin install workspace under storage/plugin.

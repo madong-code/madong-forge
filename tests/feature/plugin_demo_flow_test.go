@@ -124,7 +124,10 @@ func TestDemoPluginOneStopFlow(t *testing.T) {
 
 	// 4. Install via the shared SSE contract.
 	install := auth.Get("/adminapi/plugin/" + key + "/install?source=local").AssertOK()
-	for _, want := range []string{"event: progress", "event: completed", "插件安装完成"} {
+	for _, want := range []string{
+		"event: progress", "event: completed", "插件安装完成",
+		"madong_demo: beforeInstall", "madong_demo: 菜单注入完成", "madong_demo: afterInstall",
+	} {
 		if !strings.Contains(install.Body, want) {
 			t.Fatalf("install SSE missing %q: %s", want, install.Body)
 		}
@@ -200,8 +203,13 @@ func TestDemoPluginOneStopFlow(t *testing.T) {
 
 	// 6. Uninstall reverses SQL, menus, templates and marker.
 	uninstall := auth.Get("/adminapi/plugin/" + key + "/uninstall").AssertOK()
-	if !strings.Contains(uninstall.Body, "event: completed") || !strings.Contains(uninstall.Body, "插件卸载成功") {
-		t.Fatalf("uninstall SSE failed: %s", uninstall.Body)
+	for _, want := range []string{
+		"event: completed", "插件卸载成功",
+		"madong_demo: beforeUninstall", "madong_demo: 模板清理完成", "madong_demo: afterUninstall",
+	} {
+		if !strings.Contains(uninstall.Body, want) {
+			t.Fatalf("uninstall SSE missing %q: %s", want, uninstall.Body)
+		}
 	}
 	if _, ok := coreplugin.LoadInstalled(p, key); ok {
 		t.Fatal("installed.json should be removed on uninstall")

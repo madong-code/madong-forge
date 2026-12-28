@@ -35,13 +35,14 @@ func CopyTemplates(p Paths, key string) ([]TemplateResult, error) {
 
 	results := []TemplateResult{}
 
+	manifest, _ := LoadManifest(p, key)
 	plan := []struct {
 		endpoint string
 		source   string
 		target   string
 	}{
-		{"admin", p.AdminSourceDir(key), p.AdminTemplateDir(key)},
-		{"web", p.WebSourceDir(key), p.WebTemplateDir(key)},
+		{"admin", p.TemplateSourceDir(key, "admin", manifest), p.TemplateTargetDir(key, "admin", manifest)},
+		{"web", p.TemplateSourceDir(key, "web", manifest), p.TemplateTargetDir(key, "web", manifest)},
 	}
 
 	for _, item := range plan {
@@ -77,7 +78,9 @@ func DeleteTemplates(p Paths, key string) error {
 		return nil
 	}
 
-	for _, target := range []string{p.AdminTemplateDir(key), p.WebTemplateDir(key)} {
+	manifest, _ := LoadManifest(p, key)
+	for _, endpoint := range []string{"admin", "web"} {
+		target := p.TemplateTargetDir(key, endpoint, manifest)
 		if dirExists(target) {
 			if err := os.RemoveAll(target); err != nil {
 				return fmt.Errorf("模板目录清理失败 [%s]: %w", target, err)
