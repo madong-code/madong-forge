@@ -1,0 +1,1 @@
+import{An as e,Br as t,Rn as n,ir as r}from"./index-index-B1LbGL0G.js";import{t as i}from"./common-Ccc8J1aD.js";var a=n({__name:`coming-soon`,setup(n){return(n,a)=>(r(),e(t(i),{status:`coming-soon`}))}});export{a as default};

@@ -2,8 +2,7 @@ package main
 
 import (
 	laravel "go.laravel.com"
-
-	"app/bootstrap"
+	"madong/bootstrap"
 )
 
 func main() {

@@ -1,15 +1,13 @@
 package feature_test
 
 import (
+	"madong/tests"
 	"testing"
-
-	laravel "go.laravel.com"
-
-	"app/tests"
 )
 
-func TestTheAPIReportsLaravelsVersion(t *testing.T) {
+func TestTheAPIReportsVersion(t *testing.T) {
 	client := tests.New(t)
 
-	client.GetJSON("/api/version").AssertOK().AssertJSON(map[string]string{"laravel": laravel.Version})
+	client.GetJSON("/adminapi/version").AssertOK().
+		AssertJSON(map[string]string{"app": "madong-admin", "version": "1.0.0"})
 }

@@ -1,0 +1,546 @@
+// Package config provides project-level defaults and override layering for
+// madong-specific paths. Framework configuration (DB/JWT/LOG/CACHE) stays in
+// .env and is loaded by go.laravel.com/config.
+//
+// Priority (lowest to highest):
+//  1. config/*.json embedded defaults
+//  2. optional config.local.json in the backend root
+//  3. MADONG_* environment variables
+package config
+
+import (
+	"embed"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+//go:embed *.json
+var defaults embed.FS
+
+type PluginConfig struct {
+	Mode          string `json:"mode"`
+	Root          string `json:"root"`
+	Runtime       string `json:"runtime"`
+	AdminTemplate string `json:"admin_template"`
+	WebTemplate   string `json:"web_template"`
+}
+
+type LangConfig struct {
+	Default       string   `json:"default"`
+	Locales       []string `json:"locales"`
+	FrameworkRoot string   `json:"framework_root"`
+	AdminLocales  []string `json:"admin_locales"`
+	WebLocales    []string `json:"web_locales"`
+}
+
+type UploadConfig struct {
+	Root string `json:"root"`
+}
+
+// TemplateDownloadConfig mirrors PHP config/install.php's download section
+// and is embedded from config/install.json.
+type TemplateDownloadConfig struct {
+	DefaultBranch    string                           `json:"default_branch"`
+	Method           string                           `json:"method"`
+	Mirror           string                           `json:"mirror"`
+	FallbackEnabled  bool                             `json:"fallback_enabled"`
+	FallbackMirrors  []string                         `json:"fallback_mirrors"`
+	ArchiveTemplates map[string]string                `json:"archive_templates"`
+	Mirrors          map[string]DownloadMirrorConfig  `json:"mirrors"`
+	AdminVariant     string                           `json:"admin_variant"`
+	AdminVariants    map[string]DownloadVariantConfig `json:"admin_variants"`
+	Templates        map[string]string                `json:"templates"`
+	Extra            map[string]string                `json:"extra"`
+}
+
+type DownloadMirrorConfig struct {
+	Label        string            `json:"label"`
+	NoProxy      bool              `json:"no_proxy"`
+	Repositories map[string]string `json:"repositories"`
+}
+
+type DownloadVariantConfig struct {
+	Label string `json:"label"`
+	Repo  string `json:"repo"`
+}
+
+type InstallConfig struct {
+	Download TemplateDownloadConfig `json:"download"`
+}
+
+// MCPConfig mirrors config/mcp.json and PHP config/mcp.php's MCP section.
+// Pointer booleans let config.local.json explicitly turn embedded defaults off.
+type MCPConfig struct {
+	Enable        *bool            `json:"enable"`
+	Endpoint      string           `json:"endpoint"`
+	ServerName    string           `json:"server_name"`
+	ServerVersion string           `json:"server_version"`
+	Stateless     *bool            `json:"stateless"`
+	Auth          MCPAuthConfig    `json:"auth"`
+	Tools         map[string]bool  `json:"tools"`
+	DBQuery       MCPDBQueryConfig `json:"db_query"`
+}
+
+type MCPAuthConfig struct {
+	APIKey         *bool                        `json:"api_key"`
+	JWT            *bool                        `json:"jwt"`
+	AllowAnonymous *bool                        `json:"allow_anonymous"`
+	APIKeys        map[string]MCPAPIKeyIdentity `json:"api_keys"`
+}
+
+type MCPAPIKeyIdentity struct {
+	Name        string   `json:"name"`
+	Permissions []string `json:"permissions"`
+}
+
+type MCPDBQueryConfig struct {
+	AllowedPrefixes []string `json:"allowed_prefixes"`
+}
+
+func (c MCPConfig) Enabled() bool       { return c.Enable == nil || *c.Enable }
+func (c MCPConfig) IsStateless() bool   { return c.Stateless != nil && *c.Stateless }
+func (c MCPConfig) APIKeyEnabled() bool { return c.Auth.APIKey == nil || *c.Auth.APIKey }
+func (c MCPConfig) JWTEnabled() bool    { return c.Auth.JWT == nil || *c.Auth.JWT }
+func (c MCPConfig) AllowAnonymous() bool {
+	return c.Auth.AllowAnonymous == nil || *c.Auth.AllowAnonymous
+}
+
+type Config struct {
+	Plugin   PluginConfig  `json:"plugin"`
+	Lang     LangConfig    `json:"lang"`
+	Upload   UploadConfig  `json:"upload"`
+	Install  InstallConfig `json:"install"`
+	MCP      MCPConfig     `json:"mcp"`
+	BasePath string        `json:"-"`
+}
+
+var (
+	mu      sync.RWMutex
+	current = mustDefault()
+)
+
+func mustDefault() *Config {
+	cfg, err := loadEmbedded()
+	if err != nil {
+		panic("config: embedded defaults: " + err.Error())
+	}
+	return cfg
+}
+
+func loadEmbedded() (*Config, error) {
+	var cfg Config
+	for _, name := range []string{"app.json", "install.json", "mcp.json"} {
+		raw, err := defaults.ReadFile(name)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(raw, &cfg); err != nil {
+			return nil, fmt.Errorf("config/%s: %w", name, err)
+		}
+	}
+	return &cfg, nil
+}
+
+// Load resolves the embedded defaults, optional config.local.json and
+// MADONG_* environment overrides, then stores the result for Get().
+func Load() *Config {
+	return LoadFrom("")
+}
+
+// LoadFrom resolves config with an explicit base path (used by tests).
+func LoadFrom(base string) *Config {
+	if base == "" {
+		base, _ = os.Getwd()
+	}
+	cfg, err := loadEmbedded()
+	if err != nil {
+		panic("config: embedded defaults: " + err.Error())
+	}
+	cfg.BasePath = base
+
+	if raw, err := os.ReadFile(filepath.Join(base, "config.local.json")); err == nil {
+		var override Config
+		if err := json.Unmarshal(raw, &override); err == nil {
+			merge(cfg, &override)
+		}
+	}
+	applyEnv(cfg)
+	normalize(cfg)
+
+	mu.Lock()
+	current = cfg
+	mu.Unlock()
+	return cfg
+}
+
+// Get returns the active configuration without reloading disk.
+func Get() *Config {
+	mu.RLock()
+	defer mu.RUnlock()
+	return current
+}
+
+// Abs resolves a configured path relative to the backend root.
+func (c *Config) Abs(p string) string {
+	if filepath.IsAbs(p) {
+		return p
+	}
+	base := c.BasePath
+	if base == "" {
+		base, _ = os.Getwd()
+	}
+	return filepath.Join(base, filepath.FromSlash(p))
+}
+
+// ProjectPath resolves a configured path relative to the workspace root that
+// holds template/admin and template/web (the parent of backend/). In binary
+// mode there is no sibling template/ project, so paths stay anchored inside
+// the backend root instead of escaping to its parent.
+func (c *Config) ProjectPath(p string) string {
+	if filepath.IsAbs(p) {
+		return filepath.Clean(p)
+	}
+	base := c.BasePath
+	if base == "" {
+		base, _ = os.Getwd()
+	}
+	root := base
+	if !isBinaryMode(c) {
+		if _, err := os.Stat(filepath.Join(base, "template")); err == nil {
+			root = filepath.Dir(base)
+		}
+	}
+	return filepath.Join(root, filepath.FromSlash(p))
+}
+
+// IsBinaryMode reports whether the configured plugin mode explicitly disables
+// the source frontend projects. Auto detection lives in core/plugin.
+func (c *Config) IsBinaryMode() bool {
+	return isBinaryMode(c)
+}
+
+func isBinaryMode(cfg *Config) bool {
+	if cfg == nil {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(cfg.Plugin.Mode), "binary")
+}
+
+func merge(dst, src *Config) {
+	if src.Plugin.Mode != "" {
+		dst.Plugin.Mode = src.Plugin.Mode
+	}
+	if src.Plugin.Root != "" {
+		dst.Plugin.Root = src.Plugin.Root
+	}
+	if src.Plugin.Runtime != "" {
+		dst.Plugin.Runtime = src.Plugin.Runtime
+	}
+	if src.Plugin.AdminTemplate != "" {
+		dst.Plugin.AdminTemplate = src.Plugin.AdminTemplate
+	}
+	if src.Plugin.WebTemplate != "" {
+		dst.Plugin.WebTemplate = src.Plugin.WebTemplate
+	}
+	if src.Lang.Default != "" {
+		dst.Lang.Default = src.Lang.Default
+	}
+	if len(src.Lang.Locales) > 0 {
+		dst.Lang.Locales = src.Lang.Locales
+	}
+	if src.Lang.FrameworkRoot != "" {
+		dst.Lang.FrameworkRoot = src.Lang.FrameworkRoot
+	}
+	if len(src.Lang.AdminLocales) > 0 {
+		dst.Lang.AdminLocales = src.Lang.AdminLocales
+	}
+	if len(src.Lang.WebLocales) > 0 {
+		dst.Lang.WebLocales = src.Lang.WebLocales
+	}
+	if src.Upload.Root != "" {
+		dst.Upload.Root = src.Upload.Root
+	}
+	mergeDownload(&dst.Install.Download, &src.Install.Download)
+	mergeMCP(&dst.MCP, &src.MCP)
+}
+
+func mergeMCP(dst, src *MCPConfig) {
+	if src.Enable != nil {
+		v := *src.Enable
+		dst.Enable = &v
+	}
+	if src.Endpoint != "" {
+		dst.Endpoint = src.Endpoint
+	}
+	if src.ServerName != "" {
+		dst.ServerName = src.ServerName
+	}
+	if src.ServerVersion != "" {
+		dst.ServerVersion = src.ServerVersion
+	}
+	if src.Stateless != nil {
+		v := *src.Stateless
+		dst.Stateless = &v
+	}
+	if src.Auth.APIKey != nil {
+		v := *src.Auth.APIKey
+		dst.Auth.APIKey = &v
+	}
+	if src.Auth.JWT != nil {
+		v := *src.Auth.JWT
+		dst.Auth.JWT = &v
+	}
+	if src.Auth.AllowAnonymous != nil {
+		v := *src.Auth.AllowAnonymous
+		dst.Auth.AllowAnonymous = &v
+	}
+	for key, identity := range src.Auth.APIKeys {
+		if dst.Auth.APIKeys == nil {
+			dst.Auth.APIKeys = map[string]MCPAPIKeyIdentity{}
+		}
+		dst.Auth.APIKeys[key] = identity
+	}
+	for key, enabled := range src.Tools {
+		if dst.Tools == nil {
+			dst.Tools = map[string]bool{}
+		}
+		dst.Tools[key] = enabled
+	}
+	if len(src.DBQuery.AllowedPrefixes) > 0 {
+		dst.DBQuery.AllowedPrefixes = src.DBQuery.AllowedPrefixes
+	}
+}
+
+func mergeDownload(dst, src *TemplateDownloadConfig) {
+	if src.DefaultBranch != "" {
+		dst.DefaultBranch = src.DefaultBranch
+	}
+	if src.Method != "" {
+		dst.Method = src.Method
+	}
+	if src.Mirror != "" {
+		dst.Mirror = src.Mirror
+	}
+	if src.FallbackEnabled {
+		dst.FallbackEnabled = true
+	}
+	if len(src.FallbackMirrors) > 0 {
+		dst.FallbackMirrors = src.FallbackMirrors
+	}
+	if src.AdminVariant != "" {
+		dst.AdminVariant = src.AdminVariant
+	}
+	mergeStringMap(&dst.ArchiveTemplates, src.ArchiveTemplates)
+	mergeStringMap(&dst.Templates, src.Templates)
+	mergeStringMap(&dst.Extra, src.Extra)
+	for key, variant := range src.AdminVariants {
+		if dst.AdminVariants == nil {
+			dst.AdminVariants = map[string]DownloadVariantConfig{}
+		}
+		existing := dst.AdminVariants[key]
+		if variant.Label != "" {
+			existing.Label = variant.Label
+		}
+		if variant.Repo != "" {
+			existing.Repo = variant.Repo
+		}
+		dst.AdminVariants[key] = existing
+	}
+	for name, mirror := range src.Mirrors {
+		if dst.Mirrors == nil {
+			dst.Mirrors = map[string]DownloadMirrorConfig{}
+		}
+		existing := dst.Mirrors[name]
+		if mirror.Label != "" {
+			existing.Label = mirror.Label
+		}
+		if mirror.NoProxy {
+			existing.NoProxy = true
+		}
+		if len(mirror.Repositories) > 0 {
+			if existing.Repositories == nil {
+				existing.Repositories = map[string]string{}
+			}
+			for key, repo := range mirror.Repositories {
+				existing.Repositories[key] = repo
+			}
+		}
+		dst.Mirrors[name] = existing
+	}
+}
+
+func mergeStringMap(dst *map[string]string, src map[string]string) {
+	if len(src) == 0 {
+		return
+	}
+	if *dst == nil {
+		*dst = map[string]string{}
+	}
+	for key, value := range src {
+		(*dst)[key] = value
+	}
+}
+
+func applyEnv(cfg *Config) {
+	if v := os.Getenv("MADONG_PLUGIN_MODE"); v != "" {
+		cfg.Plugin.Mode = v
+	}
+	if v := os.Getenv("MADONG_PLUGIN_ROOT"); v != "" {
+		cfg.Plugin.Root = v
+	}
+	if v := os.Getenv("MADONG_PLUGIN_RUNTIME"); v != "" {
+		cfg.Plugin.Runtime = v
+	}
+	if v := os.Getenv("MADONG_PLUGIN_ADMIN_TEMPLATE"); v != "" {
+		cfg.Plugin.AdminTemplate = v
+	}
+	if v := os.Getenv("MADONG_PLUGIN_WEB_TEMPLATE"); v != "" {
+		cfg.Plugin.WebTemplate = v
+	}
+	if v := os.Getenv("MADONG_LANG_DEFAULT"); v != "" {
+		cfg.Lang.Default = v
+	}
+	if v := os.Getenv("MADONG_LANG_LOCALES"); v != "" {
+		cfg.Lang.Locales = splitList(v)
+	}
+	if v := os.Getenv("MADONG_UPLOAD_ROOT"); v != "" {
+		cfg.Upload.Root = v
+	}
+	if v := os.Getenv("MADONG_INSTALL_DOWNLOAD_BRANCH"); v != "" {
+		cfg.Install.Download.DefaultBranch = v
+	}
+	if v := os.Getenv("MADONG_INSTALL_DOWNLOAD_METHOD"); v != "" {
+		cfg.Install.Download.Method = v
+	}
+	if v := os.Getenv("MADONG_INSTALL_DOWNLOAD_MIRROR"); v != "" {
+		cfg.Install.Download.Mirror = v
+	}
+	if v := os.Getenv("MADONG_INSTALL_ADMIN_VARIANT"); v != "" {
+		cfg.Install.Download.AdminVariant = v
+	}
+	if v := os.Getenv("MADONG_INSTALL_DOWNLOAD_FALLBACK"); v != "" {
+		cfg.Install.Download.FallbackEnabled = strings.EqualFold(v, "true") || v == "1"
+	}
+	if v := os.Getenv("MADONG_MCP_ENABLE"); v != "" {
+		cfg.MCP.Enable = boolPtr(truthy(v))
+	}
+	if v := os.Getenv("MADONG_MCP_ENDPOINT"); v != "" {
+		cfg.MCP.Endpoint = v
+	}
+	if v := os.Getenv("MADONG_MCP_STATELESS"); v != "" {
+		cfg.MCP.Stateless = boolPtr(truthy(v))
+	}
+	if v := os.Getenv("MADONG_MCP_ALLOW_ANONYMOUS"); v != "" {
+		cfg.MCP.Auth.AllowAnonymous = boolPtr(truthy(v))
+	}
+	if v := os.Getenv("MADONG_MCP_API_KEY"); v != "" {
+		if cfg.MCP.Auth.APIKeys == nil {
+			cfg.MCP.Auth.APIKeys = map[string]MCPAPIKeyIdentity{}
+		}
+		cfg.MCP.Auth.APIKeys[v] = MCPAPIKeyIdentity{Name: "env", Permissions: []string{"*"}}
+	}
+}
+
+func boolPtr(v bool) *bool { return &v }
+
+func truthy(v string) bool {
+	return strings.EqualFold(strings.TrimSpace(v), "true") || strings.TrimSpace(v) == "1"
+}
+
+func normalize(cfg *Config) {
+	if cfg.Plugin.Mode == "" {
+		cfg.Plugin.Mode = "auto"
+	}
+	if cfg.Plugin.Root == "" {
+		cfg.Plugin.Root = "plugin"
+	}
+	if cfg.Plugin.Runtime == "" {
+		cfg.Plugin.Runtime = "storage/plugin"
+	}
+	if cfg.Lang.Default == "" {
+		cfg.Lang.Default = "zh_CN"
+	}
+	if len(cfg.Lang.Locales) == 0 {
+		cfg.Lang.Locales = []string{"zh_CN", "en"}
+	}
+	if cfg.Upload.Root == "" {
+		cfg.Upload.Root = "storage/app/public"
+	}
+	d := &cfg.Install.Download
+	if d.DefaultBranch == "" {
+		d.DefaultBranch = "main"
+	}
+	if d.Method == "" {
+		d.Method = "git"
+	}
+	if d.Mirror == "" {
+		d.Mirror = "github"
+	}
+	if d.AdminVariant == "" {
+		d.AdminVariant = "single"
+	}
+	if d.FallbackMirrors == nil {
+		d.FallbackMirrors = []string{"gitee", "gitcode"}
+	}
+	if d.ArchiveTemplates == nil {
+		d.ArchiveTemplates = map[string]string{}
+	}
+	if d.Mirrors == nil {
+		d.Mirrors = map[string]DownloadMirrorConfig{}
+	}
+	if d.AdminVariants == nil {
+		d.AdminVariants = map[string]DownloadVariantConfig{}
+	}
+	if d.Templates == nil {
+		d.Templates = map[string]string{}
+	}
+	if d.Extra == nil {
+		d.Extra = map[string]string{}
+	}
+	m := &cfg.MCP
+	if m.Enable == nil {
+		m.Enable = boolPtr(true)
+	}
+	if m.Endpoint == "" {
+		m.Endpoint = "/mcp"
+	}
+	if m.ServerName == "" {
+		m.ServerName = "madong"
+	}
+	if m.ServerVersion == "" {
+		m.ServerVersion = "1.0.0"
+	}
+	if m.Stateless == nil {
+		m.Stateless = boolPtr(false)
+	}
+	if m.Auth.APIKey == nil {
+		m.Auth.APIKey = boolPtr(true)
+	}
+	if m.Auth.JWT == nil {
+		m.Auth.JWT = boolPtr(true)
+	}
+	if m.Auth.AllowAnonymous == nil {
+		m.Auth.AllowAnonymous = boolPtr(true)
+	}
+	if m.Tools == nil {
+		m.Tools = map[string]bool{}
+	}
+	if len(m.DBQuery.AllowedPrefixes) == 0 {
+		m.DBQuery.AllowedPrefixes = []string{"sys_"}
+	}
+}
+
+func splitList(v string) []string {
+	parts := strings.Split(v, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if s := strings.TrimSpace(p); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}

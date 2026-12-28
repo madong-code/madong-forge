@@ -1,0 +1,488 @@
+[
+    {
+        "group_code": "default",
+        "code": "web_login_config",
+        "name": "站点登录配置",
+        "content": {
+            "is_username": 1,
+            "is_mobile": 0,
+            "is_auth_register": 1,
+            "is_bind_mobile": 0,
+            "is_wechat_scan": 0,
+            "is_third_party": 0,
+            "agreement_show": 0
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": ""
+    },
+    {
+        "group_code": "default",
+        "code": "web_third_party_config",
+        "name": "第三方登录配置",
+        "content": {
+            "platforms": {
+                "qq": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "title": "QQ",
+                    "icon": "ri:qq-fill",
+                    "color": "#12b7f5",
+                    "sort": 10,
+                    "web_display": 1
+                },
+                "wechat": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "title": "微信",
+                    "icon": "ri:wechat-fill",
+                    "color": "#07c160",
+                    "sort": 20,
+                    "web_display": 1
+                },
+                "weibo": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "title": "微博",
+                    "icon": "ri:weibo-fill",
+                    "color": "#e6162d",
+                    "sort": 30,
+                    "web_display": 1
+                },
+                "douyin": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "title": "抖音",
+                    "icon": "ri:tiktok-fill",
+                    "color": "#161823",
+                    "sort": 40,
+                    "web_display": 1
+                },
+                "wechat_oa": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "token": "",
+                    "aes_key": "",
+                    "title": "微信公众号",
+                    "icon": "ri:wechat-2-fill",
+                    "color": "#07c160",
+                    "sort": 50,
+                    "web_display": 2
+                },
+                "weapp": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "title": "微信小程序",
+                    "icon": "ri:wechat-2-fill",
+                    "color": "#07c160",
+                    "sort": 60,
+                    "web_display": 0
+                },
+                "gitee": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "title": "Gitee",
+                    "icon": "ri:gitee-fill",
+                    "color": "#c71d23",
+                    "sort": 70,
+                    "web_display": 1
+                },
+                "github": {
+                    "enabled": 0,
+                    "app_id": "",
+                    "app_secret": "",
+                    "redirect_uri": "",
+                    "title": "GitHub",
+                    "icon": "ri:github-fill",
+                    "color": "#24292f",
+                    "sort": 80,
+                    "web_display": 1
+                }
+            },
+            "render_scenes": {
+                "web_login": {
+                    "name": "登录弹窗",
+                    "builtin": 1,
+                    "enabled": 1,
+                    "items": {
+                        "qq": {
+                            "enabled": 1,
+                            "title": "QQ",
+                            "icon": "ri:qq-fill",
+                            "color": "#12b7f5",
+                            "sort": 10,
+                            "visible": 1
+                        },
+                        "wechat": {
+                            "enabled": 1,
+                            "title": "微信",
+                            "icon": "ri:wechat-fill",
+                            "color": "#07c160",
+                            "sort": 20,
+                            "visible": 1
+                        },
+                        "weibo": {
+                            "enabled": 1,
+                            "title": "微博",
+                            "icon": "ri:weibo-fill",
+                            "color": "#e6162d",
+                            "sort": 30,
+                            "visible": 1
+                        },
+                        "douyin": {
+                            "enabled": 1,
+                            "title": "抖音",
+                            "icon": "ri:tiktok-fill",
+                            "color": "#161823",
+                            "sort": 40,
+                            "visible": 1
+                        },
+                        "wechat_oa": {
+                            "enabled": 1,
+                            "title": "微信公众号",
+                            "icon": "ri:wechat-2-fill",
+                            "color": "#07c160",
+                            "sort": 50,
+                            "visible": 2
+                        },
+                        "weapp": {
+                            "enabled": 1,
+                            "title": "微信小程序",
+                            "icon": "ri:wechat-2-fill",
+                            "color": "#07c160",
+                            "sort": 60,
+                            "visible": 0
+                        },
+                        "gitee": {
+                            "enabled": 1,
+                            "title": "Gitee",
+                            "icon": "ri:gitee-fill",
+                            "color": "#c71d23",
+                            "sort": 70,
+                            "visible": 1
+                        },
+                        "github": {
+                            "enabled": 1,
+                            "title": "GitHub",
+                            "icon": "ri:github-fill",
+                            "color": "#24292f",
+                            "sort": 80,
+                            "visible": 1
+                        }
+                    }
+                },
+                "member_bind": {
+                    "name": "会员中心绑定",
+                    "builtin": 1,
+                    "enabled": 1,
+                    "items": {
+                        "qq": {
+                            "enabled": 1,
+                            "title": "QQ",
+                            "icon": "ri:qq-fill",
+                            "color": "#12b7f5",
+                            "sort": 10,
+                            "visible": 1
+                        },
+                        "wechat": {
+                            "enabled": 1,
+                            "title": "微信",
+                            "icon": "ri:wechat-fill",
+                            "color": "#07c160",
+                            "sort": 20,
+                            "visible": 1
+                        },
+                        "weibo": {
+                            "enabled": 1,
+                            "title": "微博",
+                            "icon": "ri:weibo-fill",
+                            "color": "#e6162d",
+                            "sort": 30,
+                            "visible": 1
+                        },
+                        "douyin": {
+                            "enabled": 1,
+                            "title": "抖音",
+                            "icon": "ri:tiktok-fill",
+                            "color": "#161823",
+                            "sort": 40,
+                            "visible": 1
+                        },
+                        "wechat_oa": {
+                            "enabled": 1,
+                            "title": "微信公众号",
+                            "icon": "ri:wechat-2-fill",
+                            "color": "#07c160",
+                            "sort": 50,
+                            "visible": 2
+                        },
+                        "weapp": {
+                            "enabled": 1,
+                            "title": "微信小程序",
+                            "icon": "ri:wechat-2-fill",
+                            "color": "#07c160",
+                            "sort": 60,
+                            "visible": 0
+                        },
+                        "gitee": {
+                            "enabled": 1,
+                            "title": "Gitee",
+                            "icon": "ri:gitee-fill",
+                            "color": "#c71d23",
+                            "sort": 70,
+                            "visible": 1
+                        },
+                        "github": {
+                            "enabled": 1,
+                            "title": "GitHub",
+                            "icon": "ri:github-fill",
+                            "color": "#24292f",
+                            "sort": 80,
+                            "visible": 1
+                        }
+                    }
+                }
+            }
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "web 站点第三方账号关联登录配置（后台可覆盖，config/* 仅作默认值）"
+    },
+    {
+        "group_code": "default",
+        "code": "web_site_setting",
+        "name": "前台站点设置",
+        "content": {
+            "site_name": "",
+            "site_url": "",
+            "seo_title": "",
+            "seo_keywords": "",
+            "seo_description": "",
+            "copyright": "",
+            "icp": "",
+            "icp_url": "https://beian.miit.gov.cn",
+            "network_security": "",
+            "network_security_url": ""
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "前台站点版权和友情链接配置"
+    },
+    {
+        "group_code": "default",
+        "code": "web_search_config",
+        "name": "前台搜索配置",
+        "content": {
+            "keyword": "",
+            "keyword_enabled": 0
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "前台站点搜索引擎关键字配置"
+    },
+    {
+        "group_code": "default",
+        "code": "web_analytics_config",
+        "name": "前台统计分析配置",
+        "content": {
+            "baidu_tongji_code": "",
+            "baidu_tongji_enabled": 0
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "前台站点统计分析配置（百度统计等）"
+    },
+    {
+        "group_code": "default",
+        "code": "web_payment_config",
+        "name": "前台支付配置",
+        "content": {
+            "is_wechat_enabled": 0,
+            "is_alipay_enabled": 0
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "前台站点支付开关配置（微信、支付宝）"
+    },
+    {
+        "group_code": "default",
+        "code": "upload",
+        "name": "上传配置",
+        "content": {
+            "mode": "local",
+            "single_limit": 10485760,
+            "total_limit": 104857600,
+            "nums": 10,
+            "exclude": [
+                "php",
+                "html",
+                "htm",
+                "jsp",
+                "asp",
+                "aspx",
+                "exe",
+                "bat",
+                "sh",
+                "cmd",
+                "js"
+            ]
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "上传基础配置（存储模式、大小限制、禁止扩展名）"
+    },
+    {
+        "group_code": "default",
+        "code": "local",
+        "name": "本地存储配置",
+        "content": {
+            "root": "public",
+            "dirname": "upload",
+            "domain": "http://127.0.0.1:8500"
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "本地存储驱动配置"
+    },
+    {
+        "group_code": "default",
+        "code": "oss",
+        "name": "OSS存储配置",
+        "content": {
+            "accessKeyId": "",
+            "accessKeySecret": "",
+            "bucket": "",
+            "domain": "",
+            "endpoint": "",
+            "dirname": ""
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "阿里云 OSS 存储配置"
+    },
+    {
+        "group_code": "default",
+        "code": "cos",
+        "name": "COS存储配置",
+        "content": {
+            "secretId": "",
+            "secretKey": "",
+            "bucket": "",
+            "domain": "",
+            "region": "",
+            "dirname": ""
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "腾讯云 COS 存储配置"
+    },
+    {
+        "group_code": "default",
+        "code": "qiniu",
+        "name": "七牛云存储配置",
+        "content": {
+            "accessKey": "",
+            "secretKey": "",
+            "bucket": "",
+            "domain": "",
+            "region": "",
+            "dirname": ""
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "七牛云存储配置"
+    },
+    {
+        "group_code": "default",
+        "code": "s3",
+        "name": "S3存储配置",
+        "content": {
+            "key": "",
+            "secret": "",
+            "bucket": "",
+            "dirname": "",
+            "domain": "",
+            "region": "",
+            "version": "",
+            "endpoint": "",
+            "acl": ""
+        },
+        "is_sys": 1,
+        "enabled": 1,
+        "created_at": 1796911996,
+        "created_by": 1,
+        "updated_at": 1796911996,
+        "updated_by": 1,
+        "deleted_at": null,
+        "remark": "S3 兼容存储配置"
+    }
+]

@@ -2,60 +2,34 @@ package bootstrap
 
 import (
 	laravel "go.laravel.com"
-	"go.laravel.com/auth"
-	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/postgres"
-	"go.laravel.com/inertia"
-	"go.laravel.com/web"
-
-	"app/commands"
-	"app/database/migrations"
-	"app/database/schema"
-	"app/database/seeders"
-	"app/jobs"
-	"app/listeners"
-	"app/models"
-	"app/resources"
-	"app/routes"
-	"app/services"
+	"go.laravel.com/db/mysql"
+	"madong/apps/admin"
+	"madong/apps/api"
+	"madong/apps/install"
+	"madong/apps/shared"
+	"madong/config"
 )
 
+// Options assembles the madong application from its sub-applications.
+// install and api register their routes before admin's catch-all;
+// each app owns its routes, handlers, services, views, translations and,
+// where applicable, migrations, commands, schedule and middleware.
 func Options() laravel.Options {
+	config.Load()
+	shared.RegisterTranslations()
+	ApplyPluginExtensions()
+
 	return laravel.Options{
+		Packages: []laravel.Package{
+			install.New(),
+			api.New(),
+			admin.New(),
+		},
 		Routes: laravel.Routes{
-			Web:      routes.Web,
-			API:      routes.API,
-			Channels: routes.Channels,
-			Health:   "/up",
+			APIPrefix: "/adminapi",
+			Health:    "/up",
 		},
-		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Web.Append(auth.Session[models.User]{})
-
-			m.Web.Append(inertia.Middleware{
-				Share:     share,
-				ErrorPage: "Error",
-			})
-		},
-		Views: resources.Views,
-
-		Drivers:    []db.Driver{postgres.Driver},
-		Migrations: migrations.All,
-		Schema:     schema.Dumps,
-		Seeders:    seeders.All,
-
-		Commands:  commands.All,
-		Schedule:  commands.Schedule,
-		Listeners: listeners.All,
-		Jobs:      jobs.All,
-
-		Services: laravel.BuildServices(services.New),
+		Drivers: []db.Driver{mysql.Driver},
 	}
-}
-
-func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-	}, nil
 }

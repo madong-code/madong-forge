@@ -1,0 +1,11 @@
+{
+    "operation": {
+        "success": "Success",
+        "fail": "Failed"
+    },
+    "terminal": {
+        "title": "Terminal Management",
+        "execute_success": "Command executed successfully",
+        "execute_fail": "Command execution failed"
+    }
+}

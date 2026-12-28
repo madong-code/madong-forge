@@ -1,0 +1,11 @@
+{
+    "operation": {
+        "success": "操作成功",
+        "fail": "操作失败"
+    },
+    "terminal": {
+        "title": "终端管理",
+        "execute_success": "命令执行成功",
+        "execute_fail": "命令执行失败"
+    }
+}

@@ -1,0 +1,68 @@
+{
+    "install": {
+        "download": {
+            "default_branch": "main",
+            "method": "git",
+            "mirror": "github",
+            "fallback_enabled": false,
+            "fallback_mirrors": [
+                "gitee",
+                "gitcode"
+            ],
+            "archive_templates": {
+                "github.com": "https://github.com/{path}/archive/refs/heads/{branch}.zip",
+                "gitee.com": "https://gitee.com/{path}/repository/archive/{branch}.zip",
+                "gitcode.com": "https://gitcode.com/{path}/archive/{branch}.zip"
+            },
+            "mirrors": {
+                "github": {
+                    "label": "GitHub 官方源",
+                    "repositories": {
+                        "single": "https://github.com/madong-code/madong-single.git",
+                        "aura": "https://github.com/madong-code/madong-aura.git",
+                        "web": "https://github.com/madong-code/web-nuxt.git",
+                        "skills": "https://github.com/madong-code/madong-admin-saas-skills.git"
+                    }
+                },
+                "gitee": {
+                    "label": "Gitee 国内镜像",
+                    "no_proxy": true,
+                    "repositories": {
+                        "single": "https://gitee.com/motion-code/madong-single.git",
+                        "aura": "https://gitee.com/motion-code/madong-aura.git",
+                        "web": "https://gitee.com/motion-code/web-nuxt.git",
+                        "skills": "https://gitee.com/motion-code/madong-admin-saas-skills.git"
+                    }
+                },
+                "gitcode": {
+                    "label": "GitCode 国内镜像",
+                    "no_proxy": true,
+                    "repositories": {
+                        "single": "https://gitcode.com/motion-code/madong-single.git",
+                        "aura": "https://gitcode.com/motion-code/madong-aura.git",
+                        "web": "https://gitcode.com/motion-code/web-nuxt.git",
+                        "skills": "https://gitcode.com/motion-code/madong-admin-saas-skills.git"
+                    }
+                }
+            },
+            "admin_variant": "single",
+            "admin_variants": {
+                "single": {
+                    "label": "管理端（single）",
+                    "repo": "single"
+                },
+                "aura": {
+                    "label": "管理端（aura）",
+                    "repo": "aura"
+                }
+            },
+            "templates": {
+                "admin": "template/admin",
+                "web": "template/web"
+            },
+            "extra": {
+                "skills": "skills"
+            }
+        }
+    }
+}

@@ -1,0 +1,2207 @@
+[
+    {
+        "method": "GET",
+        "path": "/auth/auth/public-key",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/auth/captcha",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/auth/get-captcha-open-flag",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "POST",
+        "path": "/auth/login",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "POST",
+        "path": "/auth/logout",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/auth/profile",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "auth/ProfileController"
+    },
+    {
+        "method": "PUT",
+        "path": "/auth/profile",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "auth/ProfileController"
+    },
+    {
+        "method": "PUT",
+        "path": "/auth/profile/avatar",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "auth/ProfileController"
+    },
+    {
+        "method": "PUT",
+        "path": "/auth/profile/password",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "auth/ProfileController"
+    },
+    {
+        "method": "GET",
+        "path": "/auth/profile/sessions",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "auth/ProfileController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/auth/profile/sessions/{jti}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "auth/ProfileController"
+    },
+    {
+        "method": "PUT",
+        "path": "/auth/profile/{id}/update-preferences",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "auth/ProfileController"
+    },
+    {
+        "method": "POST",
+        "path": "/auth/send-sms",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/auth/site-info",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "POST",
+        "path": "/auth/third-party/login",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/category",
+        "permission": "message:category:delete",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/category",
+        "permission": "message:category:list",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/category",
+        "permission": "message:category:create",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/category/all",
+        "permission": "message:category:list",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/category/{id}",
+        "permission": "message:category:delete",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/category/{id}",
+        "permission": "message:category:read",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/message/category/{id}",
+        "permission": "message:category:update",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/category/{id}/definitions",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/category/{id}/modules",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/CategoryController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/manage",
+        "permission": "message:manage:delete",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/manage",
+        "permission": "message:manage:list",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/manage",
+        "permission": "message:manage:create",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/manage/{id}",
+        "permission": "message:manage:delete",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/manage/{id}",
+        "permission": "message:manage:read",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/message/manage/{id}",
+        "permission": "message:manage:update",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/manage/{id}/templates",
+        "permission": "message:manage:read",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/manage/{id}/templates",
+        "permission": "message:manage:update",
+        "anon": false,
+        "controller": "content/message/ManageController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/notify",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/notify/batch-delete",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/message/notify/batch-read",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/message/notify/read-all",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/notify/unread-count",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/notify/{id}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/notify/{id}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/message/notify/{id}/read",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/message/NotifyController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/subscribe",
+        "permission": "message:subscribe:list",
+        "anon": false,
+        "controller": "content/message/SubscribeController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/subscribe/batch-set",
+        "permission": "message:subscribe:batch-set",
+        "anon": false,
+        "controller": "content/message/SubscribeController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/subscribe/init",
+        "permission": "message:subscribe:init",
+        "anon": false,
+        "controller": "content/message/SubscribeController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/template",
+        "permission": "message:template:delete",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/template",
+        "permission": "message:template:list",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/template",
+        "permission": "message:template:create",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/template/preview",
+        "permission": "message:template:read",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/template/registered",
+        "permission": "message:template:list",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/message/template/{id}",
+        "permission": "message:template:delete",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/message/template/{id}",
+        "permission": "message:template:read",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/message/template/{id}",
+        "permission": "message:template:update",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/message/template/{id}/enabled",
+        "permission": "message:template:update",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/message/template/{id}/restore",
+        "permission": "message:template:update",
+        "anon": false,
+        "controller": "content/message/TemplateController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/notepad/document",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/DocumentController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/notepad/document",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/DocumentController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/notepad/document/{id}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/DocumentController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/notepad/document/{id}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/DocumentController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/notepad/document/{id}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/DocumentController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/notepad/document/{id}/move",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/DocumentController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/notepad/folder",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/FolderController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/notepad/folder",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/FolderController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/notepad/folder/tree",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/FolderController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/notepad/folder/{id}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/FolderController"
+    },
+    {
+        "method": "PUT",
+        "path": "/content/notepad/folder/{id}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "content/notepad/FolderController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/content/review/log",
+        "permission": "content:review:log:delete",
+        "anon": false,
+        "controller": "content/review/ReviewLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/log",
+        "permission": "content:review:log:list",
+        "anon": false,
+        "controller": "content/review/ReviewLogController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/review/log/clean",
+        "permission": "content:review:log:clean",
+        "anon": false,
+        "controller": "content/review/ReviewLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/manage",
+        "permission": "content:review:manage:list",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/manage/archive",
+        "permission": "content:review:manage:archive",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/manage/archive/{id}",
+        "permission": "content:review:manage:archive:read",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/review/manage/batch-approve",
+        "permission": "content:review:manage:approve",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/review/manage/batch-reject",
+        "permission": "content:review:manage:reject",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/manage/statistics",
+        "permission": "content:review:manage:index",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/manage/types",
+        "permission": "content:review:manage:index",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/manage/{id}",
+        "permission": "content:review:manage:read",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/review/manage/{id}/approve",
+        "permission": "content:review:manage:approve",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/review/manage/{id}/cancel",
+        "permission": "content:review:manage:cancel",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/manage/{id}/flow-progress",
+        "permission": "content:review:manage:read",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "POST",
+        "path": "/content/review/manage/{id}/reject",
+        "permission": "content:review:manage:reject",
+        "anon": false,
+        "controller": "content/review/ReviewController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/record",
+        "permission": "content:review:record:list",
+        "anon": false,
+        "controller": "content/review/ReviewRecordController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/record/archive",
+        "permission": "content:review:record:archive",
+        "anon": false,
+        "controller": "content/review/ReviewRecordController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/record/archive/{id}",
+        "permission": "content:review:record:archive:read",
+        "anon": false,
+        "controller": "content/review/ReviewRecordController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/record/types",
+        "permission": "content:review:record:index",
+        "anon": false,
+        "controller": "content/review/ReviewRecordController"
+    },
+    {
+        "method": "GET",
+        "path": "/content/review/record/{id}",
+        "permission": "content:review:record:read",
+        "anon": false,
+        "controller": "content/review/ReviewRecordController"
+    },
+    {
+        "method": "GET",
+        "path": "/devtools/lang",
+        "permission": "devtools/LangController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/devtools/lang/files",
+        "permission": "devtools/LangController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/devtools/lang/statistics",
+        "permission": "devtools/LangController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/devtools/lang/supported",
+        "permission": "devtools/LangController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/devtools/lang/translate",
+        "permission": "devtools/LangController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/install/agreement",
+        "permission": "Index",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/install/check",
+        "permission": "Index",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/install/environment",
+        "permission": "Index",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "POST",
+        "path": "/install/test-database",
+        "permission": "Index",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "POST",
+        "path": "/install/validate-config",
+        "permission": "Index",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "DELETE",
+        "path": "/logs/operate/{id}",
+        "permission": "logs:operate:delete",
+        "anon": false,
+        "controller": "ops/OperateLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/all-with-permissions",
+        "permission": "member:tag:all",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/auth/perm-code",
+        "permission": "member:auth:perm_code",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/auth/permissions",
+        "permission": "member:auth:permissions",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/auth/remove-user-tag",
+        "permission": "member:auth:remove_user_tag",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/auth/save-tag-menu",
+        "permission": "member:auth:save_tag_menu",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/auth/save-user-tag",
+        "permission": "member:auth:save_user_tag",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/auth/tag-menu-ids",
+        "permission": "member:auth:role_menu_ids",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/auth/user-list-by-tag-id",
+        "permission": "member:auth:user_list_by_tab_id",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/auth/user-list-exclude-tag-id",
+        "permission": "member:auth:user_list_exclude_tag",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/auth/{id}/tag-permissions",
+        "permission": "member:auth:tag_permissions",
+        "anon": false,
+        "controller": "member/MemberAuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/available-permissions",
+        "permission": "member:tag:all",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/member/level",
+        "permission": "member:level:delete",
+        "anon": false,
+        "controller": "member/LevelController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/level",
+        "permission": "member:level:list",
+        "anon": false,
+        "controller": "member/LevelController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/level",
+        "permission": "member:level:create",
+        "anon": false,
+        "controller": "member/LevelController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/member/level/{id}",
+        "permission": "member:level:delete",
+        "anon": false,
+        "controller": "member/LevelController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/level/{id}",
+        "permission": "member:level:read",
+        "anon": false,
+        "controller": "member/LevelController"
+    },
+    {
+        "method": "PUT",
+        "path": "/member/level/{id}",
+        "permission": "member:level:update",
+        "anon": false,
+        "controller": "member/LevelController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/points",
+        "permission": "member:points:list",
+        "anon": false,
+        "controller": "member/PointsController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/points",
+        "permission": "member:points:create",
+        "anon": false,
+        "controller": "member/PointsController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/points/{id}",
+        "permission": "member:points:read",
+        "anon": false,
+        "controller": "member/PointsController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/member/tag",
+        "permission": "member:tag:delete",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/tag",
+        "permission": "member:tag:list",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/tag",
+        "permission": "member:tag:create",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/tag/batch-assign",
+        "permission": "member:tag:assign_members",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/member/tag/{id}",
+        "permission": "member:tag:delete",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/tag/{id}",
+        "permission": "member:tag:read",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "PUT",
+        "path": "/member/tag/{id}",
+        "permission": "member:tag:update",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/tag/{id}/menu-ids",
+        "permission": "member:tag:show_permissions",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/tag/{tagId}/excluded-members",
+        "permission": "member:tag:member_list",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/tag/{tagId}/members",
+        "permission": "member:tag:member_list",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/member/user",
+        "permission": "member:user:delete",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/user",
+        "permission": "member:user:list",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "POST",
+        "path": "/member/user",
+        "permission": "member:user:create",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/member/user/{id}",
+        "permission": "member:user:delete",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/user/{id}",
+        "permission": "member:user:read",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "PUT",
+        "path": "/member/user/{id}",
+        "permission": "member:user:update",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "PUT",
+        "path": "/member/user/{id}/adjust-points",
+        "permission": "member:user:adjust_points",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "PUT",
+        "path": "/member/user/{id}/assign-tags",
+        "permission": "member:user:assign_tags",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "PUT",
+        "path": "/member/user/{id}/reset-password",
+        "permission": "member:user:reset_password",
+        "anon": false,
+        "controller": "member/MemberController"
+    },
+    {
+        "method": "GET",
+        "path": "/member/{id}/permissions",
+        "permission": "member:tag:show_permissions",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "PUT",
+        "path": "/member/{id}/permissions",
+        "permission": "member:tag:assign_permissions",
+        "anon": false,
+        "controller": "member/TagController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/crontab",
+        "permission": "crontab:task:delete",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/crontab",
+        "permission": "crontab:task:list",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "POST",
+        "path": "/ops/crontab",
+        "permission": "crontab:task:create",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/crontab-log",
+        "permission": "crontab:log:delete",
+        "anon": false,
+        "controller": "ops/CrontabLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/crontab-log",
+        "permission": "crontab:log:list",
+        "anon": false,
+        "controller": "ops/CrontabLogController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/crontab-log/{id}",
+        "permission": "crontab:log:delete",
+        "anon": false,
+        "controller": "ops/CrontabLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/crontab-log/{id}",
+        "permission": "crontab:log:read",
+        "anon": false,
+        "controller": "ops/CrontabLogController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/crontab/{id}",
+        "permission": "crontab:task:delete",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/crontab/{id}",
+        "permission": "crontab:task:read",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/crontab/{id}",
+        "permission": "crontab:task:update",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/crontab/{id}/execute",
+        "permission": "crontab:task:execute",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/crontab/{id}/pause",
+        "permission": "crontab:task:pause",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/crontab/{id}/resume",
+        "permission": "crontab:task:resume",
+        "anon": false,
+        "controller": "ops/CrontabController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/login-log",
+        "permission": "logs:login:delete",
+        "anon": false,
+        "controller": "ops/LoginLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/login-log",
+        "permission": "logs:login:list",
+        "anon": false,
+        "controller": "ops/LoginLogController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/login-log/{id}",
+        "permission": "logs:login:delete",
+        "anon": false,
+        "controller": "ops/LoginLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/login-log/{id}",
+        "permission": "logs:login:read",
+        "anon": false,
+        "controller": "ops/LoginLogController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/operate-log",
+        "permission": "logs:operate:delete",
+        "anon": false,
+        "controller": "ops/OperateLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/operate-log",
+        "permission": "logs:operate:list",
+        "anon": false,
+        "controller": "ops/OperateLogController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/operate-log/{id}",
+        "permission": "logs:operate:read",
+        "anon": false,
+        "controller": "ops/OperateLogController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/rate-limiter",
+        "permission": "gateway:limiter:delete",
+        "anon": false,
+        "controller": "ops/RateLimiterController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/rate-limiter",
+        "permission": "gateway:limiter:list",
+        "anon": false,
+        "controller": "ops/RateLimiterController"
+    },
+    {
+        "method": "POST",
+        "path": "/ops/rate-limiter",
+        "permission": "gateway:limiter:create",
+        "anon": false,
+        "controller": "ops/RateLimiterController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/rate-limiter/{id}",
+        "permission": "gateway:limiter:delete",
+        "anon": false,
+        "controller": "ops/RateLimiterController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/rate-limiter/{id}",
+        "permission": "gateway:limiter:read",
+        "anon": false,
+        "controller": "ops/RateLimiterController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/rate-limiter/{id}",
+        "permission": "gateway:limiter:update",
+        "anon": false,
+        "controller": "ops/RateLimiterController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/rate-limiter/{id}/change-status",
+        "permission": "gateway:limiter:status",
+        "anon": false,
+        "controller": "ops/RateLimiterController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/rate-restrictions",
+        "permission": "gateway:blacklist:delete",
+        "anon": false,
+        "controller": "ops/RateRestrictionsController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/rate-restrictions",
+        "permission": "gateway:blacklist:list",
+        "anon": false,
+        "controller": "ops/RateRestrictionsController"
+    },
+    {
+        "method": "POST",
+        "path": "/ops/rate-restrictions",
+        "permission": "gateway:blacklist:create",
+        "anon": false,
+        "controller": "ops/RateRestrictionsController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/ops/rate-restrictions/{id}",
+        "permission": "gateway:blacklist:delete",
+        "anon": false,
+        "controller": "ops/RateRestrictionsController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/rate-restrictions/{id}",
+        "permission": "gateway:blacklist:read",
+        "anon": false,
+        "controller": "ops/RateRestrictionsController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/rate-restrictions/{id}",
+        "permission": "gateway:blacklist:update",
+        "anon": false,
+        "controller": "ops/RateRestrictionsController"
+    },
+    {
+        "method": "PUT",
+        "path": "/ops/rate-restrictions/{id}/status",
+        "permission": "gateway:blacklist:status",
+        "anon": false,
+        "controller": "ops/RateRestrictionsController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/redis",
+        "permission": "monitor:redis:read",
+        "anon": false,
+        "controller": "ops/RedisController"
+    },
+    {
+        "method": "GET",
+        "path": "/ops/server",
+        "permission": "monitor:server:read",
+        "anon": false,
+        "controller": "ops/ServerController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin",
+        "permission": "plugin:market:list",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/auth-info",
+        "permission": "madong:delegation:read",
+        "anon": true,
+        "controller": "plugin/PluginMadongAuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/plugin/auth-info",
+        "permission": "madong:delegation:setting",
+        "anon": false,
+        "controller": "plugin/PluginMadongAuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/check-environment",
+        "permission": "plugin:market:install",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/plugin/develop",
+        "permission": "plugin:develop:delete",
+        "anon": false,
+        "controller": "plugin/PluginDevelopController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/develop",
+        "permission": "plugin:develop:list",
+        "anon": false,
+        "controller": "plugin/PluginDevelopController"
+    },
+    {
+        "method": "POST",
+        "path": "/plugin/develop",
+        "permission": "plugin:develop:create",
+        "anon": false,
+        "controller": "plugin/PluginDevelopController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/plugin/develop/{id}",
+        "permission": "plugin:develop:delete",
+        "anon": false,
+        "controller": "plugin/PluginDevelopController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/develop/{id}",
+        "permission": "plugin:develop:read",
+        "anon": false,
+        "controller": "plugin/PluginDevelopController"
+    },
+    {
+        "method": "PUT",
+        "path": "/plugin/develop/{id}",
+        "permission": "plugin:develop:update",
+        "anon": false,
+        "controller": "plugin/PluginDevelopController"
+    },
+    {
+        "method": "POST",
+        "path": "/plugin/develop/{id}/build",
+        "permission": "plugin:develop:build",
+        "anon": false,
+        "controller": "plugin/PluginDevelopController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/select",
+        "permission": "plugin:market:list",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/plugin/{key}",
+        "permission": "plugin:market:destroy",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/{key}",
+        "permission": "plugin:market:detail",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/{key}/dependencies",
+        "permission": "plugin:market:detail",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/{key}/dependencies/install",
+        "permission": "plugin:market:install",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/{key}/download",
+        "permission": "plugin:market:download",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/{key}/install",
+        "permission": "plugin:market:install",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/{key}/uninstall",
+        "permission": "plugin:market:uninstall",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/plugin/{key}/upgrade-logs",
+        "permission": "plugin:market:upgrade-logs",
+        "anon": false,
+        "controller": "plugin/PluginController"
+    },
+    {
+        "method": "GET",
+        "path": "/site/mode",
+        "permission": "auth/LoginController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/admin",
+        "permission": "system:admin:delete",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/admin",
+        "permission": "system:admin:list",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/admin",
+        "permission": "system:admin:create",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/admin/grant-role",
+        "permission": "system:admin:grant_role",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/admin/options",
+        "permission": "system:admin:list",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/admin/{id}",
+        "permission": "system:admin:delete",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/admin/{id}",
+        "permission": "system:admin:read",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/admin/{id}",
+        "permission": "system:admin:update",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/admin/{id}/change-password",
+        "permission": "system:admin:change_password",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/admin/{id}/locked",
+        "permission": "system:admin:locked",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/admin/{id}/unlocked",
+        "permission": "system:admin:un_locked",
+        "anon": false,
+        "controller": "system/AdminController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/perm-code",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/refresh-token",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/auth/remove-user-role",
+        "permission": "system:auth:remove_user_role",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/role-menu-ids",
+        "permission": "system:auth:role_menu_ids",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/role-scope-ids",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/auth/save-role-menu",
+        "permission": "system:auth:role_menu",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/auth/save-user-role",
+        "permission": "system:auth:save_user_role",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/user-info",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/user-list-by-role-id",
+        "permission": "system:auth:role_user_list",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/user-list-exclude-role-id",
+        "permission": "system:auth:user_list_exclude_role",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/user-menus",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/auth/user-permissions",
+        "permission": "system:auth:user_permissions",
+        "anon": false,
+        "controller": "system/AuthController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/config",
+        "permission": "system:config:create",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/config/all-grouped",
+        "permission": "system/ConfigController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/system/config/code/{code}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/config/group/{group_code}",
+        "permission": "ANON",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/config/item",
+        "permission": "system:config:create",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/config/item/{id}",
+        "permission": "system:config:update",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/config/item/{id}/toggle",
+        "permission": "system:config:update",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/config/items",
+        "permission": "system/ConfigController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "POST",
+        "path": "/system/config/test/email",
+        "permission": "system:config:update",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/config/test/sms",
+        "permission": "system:config:update",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/config/{code}",
+        "permission": "system:config:delete",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/config/{code}",
+        "permission": "system:config:update",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/config/{code}/value",
+        "permission": "system/ConfigController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "PUT",
+        "path": "/system/config/{code}/value",
+        "permission": "system:config:update_value",
+        "anon": false,
+        "controller": "system/ConfigController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/dept",
+        "permission": "org:dept:delete",
+        "anon": false,
+        "controller": "system/DeptController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dept",
+        "permission": "org:dept:list",
+        "anon": false,
+        "controller": "system/DeptController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/dept",
+        "permission": "org:dept:create",
+        "anon": false,
+        "controller": "system/DeptController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dept/tree",
+        "permission": "org:dept:list",
+        "anon": false,
+        "controller": "system/DeptController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/dept/{id}",
+        "permission": "org:dept:delete",
+        "anon": false,
+        "controller": "system/DeptController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dept/{id}",
+        "permission": "org:dept:read",
+        "anon": false,
+        "controller": "system/DeptController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/dept/{id}",
+        "permission": "org:dept:update",
+        "anon": false,
+        "controller": "system/DeptController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/dict",
+        "permission": "dict:dict:delete",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dict",
+        "permission": "dict:dict:list",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/dict",
+        "permission": "dict:dict:create",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/dict-item",
+        "permission": "dict:item:delete",
+        "anon": false,
+        "controller": "system/DictItemController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dict-item",
+        "permission": "dict:item:list",
+        "anon": false,
+        "controller": "system/DictItemController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/dict-item",
+        "permission": "dict:item:create",
+        "anon": false,
+        "controller": "system/DictItemController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/dict-item/{id}",
+        "permission": "dict:item:delete",
+        "anon": false,
+        "controller": "system/DictItemController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dict-item/{id}",
+        "permission": "dict:item:read",
+        "anon": false,
+        "controller": "system/DictItemController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/dict-item/{id}",
+        "permission": "dict:item:update",
+        "anon": false,
+        "controller": "system/DictItemController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dict/enum/list",
+        "permission": "dict:dict:enum_list",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dict/options/by-type",
+        "permission": "dict:dict:options",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/dict/{id}",
+        "permission": "dict:dict:delete",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/dict/{id}",
+        "permission": "dict:dict:read",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/dict/{id}",
+        "permission": "dict:dict:update",
+        "anon": false,
+        "controller": "system/DictController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/export/download-excel",
+        "permission": "upload:files:download_excel",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/files",
+        "permission": "upload:files:delete",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/files",
+        "permission": "upload:files:list",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/files/access-urls",
+        "permission": "upload:files:access_urls",
+        "anon": true,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/files/common/wangeditor",
+        "permission": "upload:files:wangeditor",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/files/download-by-hash/{hash}",
+        "permission": "upload:files:download_by_hash",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/files/download-by-id/{id}",
+        "permission": "upload:files:download_by_id",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/files/fetch-and-save-image",
+        "permission": "upload:files:fetch_and_save_image",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/files/upload-file",
+        "permission": "upload:files:upload_file",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/files/upload-image",
+        "permission": "upload:files:upload_image",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/files/upload-image-base64",
+        "permission": "upload:files:upload_image_base64",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/files/{id}",
+        "permission": "upload:files:delete",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/files/{id}",
+        "permission": "upload:files:read",
+        "anon": false,
+        "controller": "system/FilesController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/menu",
+        "permission": "system:menu:delete",
+        "anon": false,
+        "controller": "system/MenuController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/menu",
+        "permission": "system:menu:list",
+        "anon": false,
+        "controller": "system/MenuController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/menu",
+        "permission": "system:menu:create",
+        "anon": false,
+        "controller": "system/MenuController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/menu/app/list",
+        "permission": "system:menu:app_list",
+        "anon": false,
+        "controller": "system/MenuController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/menu/batch-store",
+        "permission": "system:menu:batch_store",
+        "anon": false,
+        "controller": "system/MenuController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/menu/{id}",
+        "permission": "system/MenuController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "GET",
+        "path": "/system/menu/{id}",
+        "permission": "system:menu:read",
+        "anon": false,
+        "controller": "system/MenuController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/menu/{id}",
+        "permission": "system:menu:update",
+        "anon": false,
+        "controller": "system/MenuController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/post",
+        "permission": "org:post:delete",
+        "anon": false,
+        "controller": "system/PostController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/post",
+        "permission": "org:post:list",
+        "anon": false,
+        "controller": "system/PostController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/post",
+        "permission": "org:post:create",
+        "anon": false,
+        "controller": "system/PostController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/post/{id}",
+        "permission": "org:post:delete",
+        "anon": false,
+        "controller": "system/PostController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/post/{id}",
+        "permission": "org:post:read",
+        "anon": false,
+        "controller": "system/PostController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/post/{id}",
+        "permission": "org:post:update",
+        "anon": false,
+        "controller": "system/PostController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/recycle",
+        "permission": "system:recycle:delete",
+        "anon": false,
+        "controller": "system/RecycleBinController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/recycle",
+        "permission": "system:recycle:list",
+        "anon": false,
+        "controller": "system/RecycleBinController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/recycle/restore",
+        "permission": "system:recycle:recover",
+        "anon": false,
+        "controller": "system/RecycleBinController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/recycle/{id}",
+        "permission": "system:recycle:delete",
+        "anon": false,
+        "controller": "system/RecycleBinController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/recycle/{id}",
+        "permission": "system:recycle:read",
+        "anon": false,
+        "controller": "system/RecycleBinController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/recycle/{id}/restore",
+        "permission": "system:recycle:recover",
+        "anon": false,
+        "controller": "system/RecycleBinController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/role",
+        "permission": "system:role:delete",
+        "anon": false,
+        "controller": "system/RoleController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/role",
+        "permission": "system/RoleController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "POST",
+        "path": "/system/role",
+        "permission": "system:role:create",
+        "anon": false,
+        "controller": "system/RoleController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/role/scope/dept",
+        "permission": "system/RoleController",
+        "anon": false,
+        "controller": ""
+    },
+    {
+        "method": "DELETE",
+        "path": "/system/role/{id}",
+        "permission": "system:role:delete",
+        "anon": false,
+        "controller": "system/RoleController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/role/{id}",
+        "permission": "system:role:read",
+        "anon": false,
+        "controller": "system/RoleController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/role/{id}",
+        "permission": "system:role:update",
+        "anon": false,
+        "controller": "system/RoleController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/role/{id}/change-status",
+        "permission": "system:role:status",
+        "anon": false,
+        "controller": "system/RoleController"
+    },
+    {
+        "method": "PUT",
+        "path": "/system/role/{id}/data-scope",
+        "permission": "system:role:data_scope",
+        "anon": false,
+        "controller": "system/RoleController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/rule",
+        "permission": "system:rule:list",
+        "anon": false,
+        "controller": "system/RuleController"
+    },
+    {
+        "method": "GET",
+        "path": "/system/rule-cate",
+        "permission": "system:rule:cate",
+        "anon": false,
+        "controller": "system/RuleController"
+    },
+    {
+        "method": "POST",
+        "path": "/system/rule/refresh",
+        "permission": "system:rule:refresh",
+        "anon": false,
+        "controller": "system/RuleController"
+    },
+    {
+        "method": "GET",
+        "path": "/terminal",
+        "permission": "terminal:exec",
+        "anon": false,
+        "controller": "devtools/TerminalController"
+    },
+    {
+        "method": "GET",
+        "path": "/terminal/commands",
+        "permission": "terminal:config:commands",
+        "anon": false,
+        "controller": "devtools/TerminalController"
+    },
+    {
+        "method": "GET",
+        "path": "/terminal/config",
+        "permission": "terminal:config:read",
+        "anon": false,
+        "controller": "devtools/TerminalController"
+    },
+    {
+        "method": "POST",
+        "path": "/terminal/config",
+        "permission": "terminal:config:update",
+        "anon": false,
+        "controller": "devtools/TerminalController"
+    },
+    {
+        "method": "POST",
+        "path": "/terminal/execute",
+        "permission": "terminal:exec",
+        "anon": false,
+        "controller": "devtools/TerminalController"
+    },
+    {
+        "method": "GET",
+        "path": "/web/link",
+        "permission": "web:link:list",
+        "anon": false,
+        "controller": "web/LinkController"
+    },
+    {
+        "method": "POST",
+        "path": "/web/link",
+        "permission": "web:link:create",
+        "anon": false,
+        "controller": "web/LinkController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/web/link/{id}",
+        "permission": "web:link:delete",
+        "anon": false,
+        "controller": "web/LinkController"
+    },
+    {
+        "method": "GET",
+        "path": "/web/link/{id}",
+        "permission": "web:link:read",
+        "anon": false,
+        "controller": "web/LinkController"
+    },
+    {
+        "method": "PUT",
+        "path": "/web/link/{id}",
+        "permission": "web:link:update",
+        "anon": false,
+        "controller": "web/LinkController"
+    },
+    {
+        "method": "DELETE",
+        "path": "/web/menu",
+        "permission": "web:menu:delete",
+        "anon": false,
+        "controller": "web/MenuController"
+    },
+    {
+        "method": "GET",
+        "path": "/web/menu",
+        "permission": "web:menu:list",
+        "anon": false,
+        "controller": "web/MenuController"
+    },
+    {
+        "method": "POST",
+        "path": "/web/menu",
+        "permission": "web:menu:create",
+        "anon": false,
+        "controller": "web/MenuController"
+    },
+    {
+        "method": "GET",
+        "path": "/web/menu/{id}",
+        "permission": "web:menu:read",
+        "anon": false,
+        "controller": "web/MenuController"
+    },
+    {
+        "method": "PUT",
+        "path": "/web/menu/{id}",
+        "permission": "web:menu:update",
+        "anon": false,
+        "controller": "web/MenuController"
+    },
+    {
+        "method": "GET",
+        "path": "/web/site-config",
+        "permission": "web:site:read",
+        "anon": false,
+        "controller": "web/SiteConfigController"
+    },
+    {
+        "method": "POST",
+        "path": "/web/site-config",
+        "permission": "web:site:update",
+        "anon": false,
+        "controller": "web/SiteConfigController"
+    },
+    {
+        "method": "GET",
+        "path": "/web/site-config/third-party",
+        "permission": "web:site:read",
+        "anon": false,
+        "controller": "web/SiteConfigController"
+    },
+    {
+        "method": "POST",
+        "path": "/web/site-config/third-party",
+        "permission": "web:site:update",
+        "anon": false,
+        "controller": "web/SiteConfigController"
+    }
+]

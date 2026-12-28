@@ -1,0 +1,20 @@
+{
+    "title": "Madong 安装向导",
+    "steps": {
+        "agreement": "许可协议",
+        "environment": "环境检测",
+        "database": "数据库配置",
+        "install": "开始安装"
+    },
+    "action": {
+        "next": "下一步",
+        "check": "重新检测",
+        "install": "立即安装",
+        "finish": "安装完成"
+    },
+    "message": {
+        "installed": "系统已安装",
+        "not_installed": "系统未安装",
+        "failed": "安装失败"
+    }
+}

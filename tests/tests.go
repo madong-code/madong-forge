@@ -1,14 +1,37 @@
 package tests
 
 import (
-	"testing"
-
+	"go.laravel.com/config"
 	"go.laravel.com/laraveltest"
-
-	"app/bootstrap"
+	"madong/bootstrap"
+	"net/url"
+	"strings"
+	"testing"
 )
 
+// IsolatedDB points RefreshDatabase at a separate numbered copy of the test
+// database. MySQL DDL implicitly commits the active transaction, so tests that
+// execute plugin install/uninstall SQL must not share the default copy used by
+// unseeded baseline tests such as TestSingleSeederRunsAlone.
+func IsolatedDB(suffix string) laraveltest.Option {
+	env := config.ReadTestingEnv(config.Root())
+	base := env.String("DATABASE_URL", "")
+	if u, err := url.Parse(base); err == nil && u.Path != "" {
+		u.Path = strings.TrimSuffix(u.Path, "_test") + "_" + suffix
+		base = u.String()
+	}
+	return laraveltest.Env(map[string]string{"DATABASE_URL": base})
+}
+
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
+	// RefreshDatabase migrates only; the madong seeders run inside the
+	// client's transaction so every test starts from the seeded baseline.
+	return NewUnseeded(t, with...).Seed()
+}
+
+// NewUnseeded builds the migrated-but-unseeded client, for tests that drive
+// the seeders themselves (db:seed <name> semantics).
+func NewUnseeded(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
 		laraveltest.Env(map[string]string{
 			"APP_ENV":              "testing",

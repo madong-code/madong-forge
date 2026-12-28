@@ -1,0 +1,237 @@
+package feature_test
+
+import (
+	"crypto/md5"
+	"encoding/hex"
+	"go.laravel.com/web"
+	"madong/apps/shared/enum"
+	"madong/bootstrap"
+	"madong/config"
+	"madong/core/foundation/enums"
+	"madong/core/foundation/sse"
+	corelang "madong/core/lang"
+	"madong/core/plugin"
+	"madong/tests"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func writePluginFixture(t *testing.T, root, key, version string, modern bool) plugin.Paths {
+	t.Helper()
+	base, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg := filepath.Join(root, key)
+	var sqlDir, menuPath, adminTemplate, manifestPath string
+	if modern {
+		sqlDir = filepath.Join(pkg, "resource", "database")
+		menuPath = filepath.Join(pkg, "resource", "data", "menu")
+		adminTemplate = filepath.Join(pkg, "resource", "template", "admin", "views", key)
+		manifestPath = filepath.Join(pkg, "config", "plugin.json")
+	} else {
+		sqlDir = pkg
+		menuPath = filepath.Join(pkg, "menu")
+		adminTemplate = filepath.Join(pkg, "admin", "views", key)
+		manifestPath = filepath.Join(pkg, "plugin.json")
+	}
+	for _, dir := range []string{
+		filepath.Dir(manifestPath), filepath.Join(sqlDir, "migrations"),
+		filepath.Join(sqlDir, "seeders"), menuPath, adminTemplate,
+	} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	manifest := `{"key":"` + key + `","title":"Lifecycle Test","version":"` + version + `","type":"madong:app"}`
+	files := map[string]string{
+		manifestPath:                              manifest,
+		filepath.Join(menuPath, "admin.json"):     "[]\n",
+		filepath.Join(adminTemplate, "index.vue"): "<template><div>" + key + " " + version + "</div></template>\n",
+	}
+	if modern {
+		files[filepath.Join(sqlDir, "migrations", "0000_01_01_000000_create_"+key+".up.sql")] = "-- version " + version + "\n"
+		files[filepath.Join(sqlDir, "migrations", "0000_01_01_000000_create_"+key+".down.sql")] = "-- rollback\n"
+		files[filepath.Join(sqlDir, "seeders", key+".json")] = "[]\n"
+	} else {
+		files[filepath.Join(sqlDir, "install.sql")] = "-- idempotent install\n"
+	}
+	for path, content := range files {
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := plugin.ResolvePaths(base)
+	if !modern && p.InstallSQLPath(key) != filepath.Join(sqlDir, "install.sql") {
+		t.Fatalf("InstallSQLPath = %q", p.InstallSQLPath(key))
+	}
+	if modern && p.MigrationsDir(key) != filepath.Join(sqlDir, "migrations") {
+		t.Fatalf("MigrationsDir = %q", p.MigrationsDir(key))
+	}
+	if p.MenuPath(key) != filepath.Join(menuPath, "admin.json") {
+		t.Fatalf("MenuPath = %q", p.MenuPath(key))
+	}
+	return p
+}
+
+func collectEvents(t *testing.T) (plugin.Sender, *[]string) {
+	t.Helper()
+	var names []string
+	return func(ev sse.Event) error {
+		names = append(names, ev.Name)
+		return nil
+	}, &names
+}
+
+func hasEvent(names []string, want string) bool {
+	for _, name := range names {
+		if name == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestPluginLifecycleNewLayout(t *testing.T) {
+	tmp := t.TempDir()
+	root := filepath.Join(tmp, "plugin")
+	runtime := filepath.Join(tmp, "runtime")
+	adminTarget := filepath.Join(tmp, "frontend", "admin")
+	t.Setenv("MADONG_PLUGIN_ROOT", root)
+	t.Setenv("MADONG_PLUGIN_RUNTIME", runtime)
+	t.Setenv("MADONG_PLUGIN_ADMIN_TEMPLATE", adminTarget)
+	config.LoadFrom("..")
+
+	key := "lifecycle_new"
+	p := writePluginFixture(t, root, key, "1.0.0", true)
+	send, names := collectEvents(t)
+	client := tests.New(t)
+	ctx := client.Context()
+
+	if err := plugin.Install(ctx, p, key, "local", send); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	if !hasEvent(*names, "progress") || !hasEvent(*names, "completed") {
+		t.Fatalf("install events = %v", *names)
+	}
+	source := filepath.Join(p.ResourceDir(key), "template", "admin", "views", key, "index.vue")
+	deployed := filepath.Join(p.AdminTemplateDir(key), "views", key, "index.vue")
+	src, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst, err := os.ReadFile(deployed)
+	if err != nil {
+		t.Fatalf("deployed template missing: %v", err)
+	}
+	if md5.Sum(src) != md5.Sum(dst) {
+		t.Fatalf("template MD5 mismatch: %s vs %s", hex.EncodeToString(src), hex.EncodeToString(dst))
+	}
+	if _, err := os.Stat(p.RegistryPath()); err != nil {
+		t.Fatalf("dependency registry missing: %v", err)
+	}
+
+	// Upgrade to 2.0.0
+	manifest := `{"key":"` + key + `","title":"Lifecycle Test","version":"2.0.0","type":"madong:app"}`
+	if err := os.WriteFile(p.ManifestPath(key), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(source, []byte("<template><div>"+key+" 2.0.0</div></template>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	send, names = collectEvents(t)
+	if err := plugin.Upgrade(ctx, p, key, send); err != nil {
+		t.Fatalf("upgrade: %v", err)
+	}
+	if !hasEvent(*names, "completed") {
+		t.Fatalf("upgrade events = %v", *names)
+	}
+	installed, ok := plugin.LoadInstalled(p, key)
+	if !ok || installed.Version != "2.0.0" {
+		t.Fatalf("installed marker after upgrade = %#v, %v", installed, ok)
+	}
+	if backups, _ := filepath.Glob(filepath.Join(p.BackupDir(), key+"-1.0.0.json")); len(backups) != 1 {
+		t.Fatalf("upgrade backup missing: %v", backups)
+	}
+
+	send, names = collectEvents(t)
+	if err := plugin.Uninstall(ctx, p, key, send); err != nil {
+		t.Fatalf("uninstall: %v", err)
+	}
+	if !hasEvent(*names, "completed") {
+		t.Fatalf("uninstall events = %v", *names)
+	}
+	if _, err := os.Stat(deployed); !os.IsNotExist(err) {
+		t.Fatalf("deployed template should be removed on uninstall")
+	}
+}
+
+func TestPluginLegacyLayoutFallback(t *testing.T) {
+	tmp := t.TempDir()
+	root := filepath.Join(tmp, "plugin")
+	runtime := filepath.Join(tmp, "runtime")
+	adminTarget := filepath.Join(tmp, "frontend", "admin")
+	t.Setenv("MADONG_PLUGIN_ROOT", root)
+	t.Setenv("MADONG_PLUGIN_RUNTIME", runtime)
+	t.Setenv("MADONG_PLUGIN_ADMIN_TEMPLATE", adminTarget)
+	config.LoadFrom("..")
+
+	key := "lifecycle_legacy"
+	p := writePluginFixture(t, root, key, "1.0.0", false)
+	send, names := collectEvents(t)
+	ctx := tests.New(t).Context()
+	if err := plugin.Install(ctx, p, key, "local", send); err != nil {
+		t.Fatalf("legacy install: %v", err)
+	}
+	if !hasEvent(*names, "completed") {
+		t.Fatalf("legacy install events = %v", *names)
+	}
+	send, _ = collectEvents(t)
+	if err := plugin.Uninstall(ctx, p, key, send); err != nil {
+		t.Fatalf("legacy uninstall: %v", err)
+	}
+}
+
+func TestCompileTimePluginExtensions(t *testing.T) {
+	plugin.ResetExtensions()
+	defer plugin.ResetExtensions()
+
+	plugin.RegisterEnums(plugin.EnumRegistration{
+		Code:    "plugin.ExtTestStatus",
+		Options: []enums.Option{{Label: "已编译", Value: 1, Color: "#1890ff"}},
+		Aliases: []string{"sys_ext_test_status"},
+	})
+	plugin.RegisterTranslations(plugin.TranslationRegistration{
+		PluginKey: "ext_test",
+		Locale:    "zh_CN",
+		File:      "common",
+		Data:      map[string]any{"hello": "编译期插件"},
+	})
+	plugin.RegisterRoutes(plugin.RouteRegistration{
+		Method: "GET", Path: "/plugin-ext/ping", Permission: "",
+		Handler: func(*web.Request) *web.Response { return nil },
+	})
+	plugin.RegisterAPIRoutes(plugin.RouteRegistration{
+		Method: "GET", Path: "/web/plugin-ext/ping",
+		Handler: func(*web.Request) *web.Response { return nil },
+	})
+
+	if ext := plugin.Collected(); len(ext.Enums) != 1 || len(ext.Translations) != 1 || len(ext.Routes) != 2 {
+		t.Fatalf("collected extensions = %#v", ext)
+	}
+	if admin := plugin.RoutesFor(plugin.GroupAdmin); len(admin) != 1 || admin[0].Path != "/plugin-ext/ping" {
+		t.Fatalf("admin routes = %#v", admin)
+	}
+	if api := plugin.RoutesFor(plugin.GroupAPI); len(api) != 1 || api[0].Path != "/web/plugin-ext/ping" {
+		t.Fatalf("api routes = %#v", api)
+	}
+	// Apply through bootstrap (enums + translations) and verify namespace isolation.
+	bootstrap.ApplyPluginExtensions()
+	if got := enum.Lookup("sys_ext_test_status"); len(got) != 1 || got[0].Label != "已编译" {
+		t.Fatalf("registered enum lookup = %+v", got)
+	}
+	if text, ok := corelang.Translate("zh_CN", "plugin.ext_test.common.hello", nil); !ok || text != "编译期插件" {
+		t.Fatalf("registered translation = %q, %v", text, ok)
+	}
+}

@@ -1,0 +1,19 @@
+{
+  "plugin": {
+    "mode": "auto",
+    "root": "plugin",
+    "runtime": "storage/plugin",
+    "admin_template": "template/admin/src/plugin",
+    "web_template": "template/web/app/plugin"
+  },
+  "lang": {
+    "default": "zh_CN",
+    "locales": ["zh_CN", "en"],
+    "framework_root": "lang",
+    "admin_locales": ["template/admin/src/locales/langs", "template/admin/src/lang"],
+    "web_locales": ["template/web/src/locales"]
+  },
+  "upload": {
+    "root": "storage/app/public"
+  }
+}

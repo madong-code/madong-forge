@@ -1,0 +1,20 @@
+{
+    "title": "Madong Installer",
+    "steps": {
+        "agreement": "License",
+        "environment": "Environment",
+        "database": "Database",
+        "install": "Install"
+    },
+    "action": {
+        "next": "Next",
+        "check": "Recheck",
+        "install": "Install Now",
+        "finish": "Finished"
+    },
+    "message": {
+        "installed": "Already installed",
+        "not_installed": "Not installed",
+        "failed": "Installation failed"
+    }
+}

@@ -1,0 +1,952 @@
+{
+    "common.EnabledStatus": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "启用",
+                "value": 1,
+                "color": "#4CAF50",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "禁用",
+                "value": 0,
+                "color": "#FF5252"
+            }
+        ]
+    },
+    "common.YesNoStatus": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "是",
+                "value": 1,
+                "color": "#4CAF50",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "否",
+                "value": 0,
+                "color": "#FF5252"
+            }
+        ]
+    },
+    "content.MessageTemplatePushRule": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "即时",
+                "value": 0,
+                "color": "#13c2c2",
+                "ext": []
+            },
+            {
+                "label": "延迟",
+                "value": 1,
+                "color": "#fa541c",
+                "ext": []
+            }
+        ]
+    },
+    "content.MessageTemplateType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "站内消息",
+                "value": "system",
+                "color": "#fa541c",
+                "ext": []
+            },
+            {
+                "label": "短信",
+                "value": "sms",
+                "color": "#fa541c",
+                "ext": []
+            },
+            {
+                "color": "#722ed1",
+                "ext": [],
+                "label": "邮件",
+                "value": "email"
+            },
+            {
+                "label": "Webhook",
+                "value": "webhook",
+                "color": "#722ed1",
+                "ext": []
+            }
+        ]
+    },
+    "member.PointSource": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "ext": [],
+                "label": "签到",
+                "value": "sign_in",
+                "color": "#52c41a"
+            },
+            {
+                "ext": [],
+                "label": "购物",
+                "value": "shopping",
+                "color": "#fa541c"
+            },
+            {
+                "color": "#fa541c",
+                "ext": [],
+                "label": "兑换",
+                "value": "exchange"
+            },
+            {
+                "label": "邀请",
+                "value": "invite",
+                "color": "#52c41a",
+                "ext": []
+            },
+            {
+                "label": "注册",
+                "value": "register",
+                "color": "#1890ff",
+                "ext": []
+            },
+            {
+                "value": "activity",
+                "color": "#13c2c2",
+                "ext": [],
+                "label": "活动"
+            },
+            {
+                "label": "过期",
+                "value": "expired",
+                "color": "#52c41a",
+                "ext": []
+            },
+            {
+                "value": "penalty",
+                "color": "#faad14",
+                "ext": [],
+                "label": "处罚"
+            },
+            {
+                "label": "后台调整",
+                "value": "admin",
+                "color": "#13c2c2",
+                "ext": []
+            },
+            {
+                "label": "其他",
+                "value": "other",
+                "color": "#1890ff",
+                "ext": []
+            }
+        ]
+    },
+    "member.PointType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "增加",
+                "value": 1,
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "label": "减少",
+                "value": 2,
+                "color": "#52c41a",
+                "ext": []
+            },
+            {
+                "label": "调整",
+                "value": 3,
+                "color": "#f5222d",
+                "ext": []
+            }
+        ]
+    },
+    "platform.IsolationMode": {
+        "status": 200,
+        "code": 0,
+        "options": []
+    },
+    "review.ReviewStatus": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "待审核",
+                "value": 0,
+                "color": "orange",
+                "ext": []
+            },
+            {
+                "label": "已通过",
+                "value": 1,
+                "color": "green",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "已拒绝",
+                "value": 2,
+                "color": "red"
+            },
+            {
+                "label": "已取消",
+                "value": 3,
+                "color": "gray",
+                "ext": []
+            },
+            {
+                "label": "审批中",
+                "value": 4,
+                "color": "blue",
+                "ext": []
+            }
+        ]
+    },
+    "review.ReviewType": {
+        "status": 200,
+        "code": 0,
+        "options": []
+    },
+    "system.CloudStorage": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "私有云(本地)",
+                "value": "local",
+                "color": "#1890ff",
+                "ext": []
+            },
+            {
+                "label": "阿里云",
+                "value": "oss",
+                "color": "#13c2c2",
+                "ext": []
+            },
+            {
+                "label": "腾讯云",
+                "value": "cos",
+                "color": "#eb2f96",
+                "ext": []
+            },
+            {
+                "label": "七牛云",
+                "value": "qiniu",
+                "color": "#722ed1",
+                "ext": []
+            },
+            {
+                "label": "亚马逊(S3)",
+                "value": "s3",
+                "color": "#13c2c2",
+                "ext": []
+            }
+        ]
+    },
+    "system.ConfigGroupCode": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "默认配置",
+                "value": "default",
+                "color": "",
+                "ext": []
+            },
+            {
+                "label": "公共配置",
+                "value": "public",
+                "color": "success",
+                "ext": []
+            },
+            {
+                "label": "自定义配置",
+                "value": "custom",
+                "color": "warning",
+                "ext": []
+            }
+        ]
+    },
+    "system.ConfigType": {
+        "status": 200,
+        "code": 0,
+        "options": []
+    },
+    "system.DataPermission": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "color": "green",
+                "ext": [],
+                "label": "全部数据权限",
+                "value": 1
+            },
+            {
+                "label": "自定义数据权限",
+                "value": 2,
+                "color": "default",
+                "ext": []
+            },
+            {
+                "label": "本部门数据权限",
+                "value": 3,
+                "color": "orange",
+                "ext": []
+            },
+            {
+                "label": "本部门及以下数据权限",
+                "value": 4,
+                "color": "cyan",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "本人数据权限",
+                "value": 5,
+                "color": "error"
+            },
+            {
+                "label": "部门及以下或本人数据权限",
+                "value": 6,
+                "color": "default",
+                "ext": []
+            }
+        ]
+    },
+    "system.DbType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "mysql",
+                "value": "mysql",
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "color": "#fa541c",
+                "ext": [],
+                "label": "pgsql",
+                "value": "pgsql"
+            },
+            {
+                "value": "sqlite",
+                "color": "#722ed1",
+                "ext": [],
+                "label": "sqlite"
+            },
+            {
+                "label": "sqlsrv",
+                "value": "sqlsrv",
+                "color": "#eb2f96",
+                "ext": []
+            },
+            {
+                "label": "oci",
+                "value": "oci",
+                "color": "#13c2c2",
+                "ext": []
+            }
+        ]
+    },
+    "system.DictDataType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "字符串",
+                "value": 1,
+                "color": "#eb2f96",
+                "ext": []
+            },
+            {
+                "label": "整型",
+                "value": 2,
+                "color": "#52c41a",
+                "ext": []
+            }
+        ]
+    },
+    "system.DictGroupCode": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "sort": 1,
+                "other_class": null,
+                "value": "value1",
+                "code": "default",
+                "color": null,
+                "created_date": "",
+                "dict_id": "2131032514704216064",
+                "is_default": null,
+                "label": "默认分组",
+                "remark": ""
+            },
+            {
+                "code": "other",
+                "color": null,
+                "created_date": "",
+                "dict_id": "2131032514704216064",
+                "is_default": null,
+                "other_class": null,
+                "value": "value2",
+                "label": "其他",
+                "remark": "",
+                "sort": 2
+            }
+        ]
+    },
+    "system.LockedStatus": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "color": "#FF5252",
+                "ext": [],
+                "label": "是",
+                "value": 1
+            },
+            {
+                "label": "否",
+                "value": 0,
+                "color": "#4CAF50",
+                "ext": []
+            }
+        ]
+    },
+    "system.MenuOpenType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "无",
+                "value": 0,
+                "color": "#f5222d",
+                "ext": []
+            },
+            {
+                "label": "组件",
+                "value": 1,
+                "color": "#1890ff",
+                "ext": []
+            },
+            {
+                "label": "内链",
+                "value": 2,
+                "color": "#f5222d",
+                "ext": []
+            },
+            {
+                "label": "外链",
+                "value": 3,
+                "color": "#722ed1",
+                "ext": []
+            }
+        ]
+    },
+    "system.MenuType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "目录",
+                "value": 1,
+                "color": "#409EFF",
+                "ext": []
+            },
+            {
+                "label": "菜单",
+                "value": 2,
+                "color": "#67C23A",
+                "ext": []
+            },
+            {
+                "label": "按钮",
+                "value": 3,
+                "color": "#E6A23C",
+                "ext": []
+            },
+            {
+                "label": "接口",
+                "value": 4,
+                "color": "#909399",
+                "ext": []
+            }
+        ]
+    },
+    "system.MessagePriority": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "低",
+                "value": 1,
+                "color": "info",
+                "ext": []
+            },
+            {
+                "label": "普通",
+                "value": 3,
+                "color": "default",
+                "ext": []
+            },
+            {
+                "label": "高",
+                "value": 5,
+                "color": "warning",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "紧急",
+                "value": 8,
+                "color": "danger"
+            },
+            {
+                "ext": [],
+                "label": "关键",
+                "value": 10,
+                "color": "danger"
+            }
+        ]
+    },
+    "system.MessageStatus": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "未读",
+                "value": "unread",
+                "color": "orange",
+                "ext": []
+            },
+            {
+                "label": "已读",
+                "value": "read",
+                "color": "green",
+                "ext": []
+            }
+        ]
+    },
+    "system.MessageType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "系统",
+                "value": 1,
+                "color": "blue",
+                "ext": []
+            },
+            {
+                "label": "公告",
+                "value": 2,
+                "color": "green",
+                "ext": []
+            },
+            {
+                "value": 3,
+                "color": "grey",
+                "ext": [],
+                "label": "操作日志"
+            },
+            {
+                "value": 4,
+                "color": "orange",
+                "ext": [],
+                "label": "警告"
+            },
+            {
+                "label": "私信",
+                "value": 5,
+                "color": "purple",
+                "ext": []
+            },
+            {
+                "label": "工作流",
+                "value": 6,
+                "color": "cyan",
+                "ext": []
+            }
+        ]
+    },
+    "system.NoticeType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "公告",
+                "value": "announcement",
+                "color": "#2196F3",
+                "ext": []
+            },
+            {
+                "value": "notice",
+                "color": "#4CAF50",
+                "ext": [],
+                "label": "通知"
+            }
+        ]
+    },
+    "system.OperationResult": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "成功",
+                "value": 0,
+                "color": "success",
+                "ext": []
+            },
+            {
+                "label": "失败",
+                "value": -1,
+                "color": "error",
+                "ext": []
+            }
+        ]
+    },
+    "system.RequestMethod": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "GET",
+                "value": "GET",
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "label": "POST",
+                "value": "POST",
+                "color": "#52c41a",
+                "ext": []
+            },
+            {
+                "label": "PUT",
+                "value": "PUT",
+                "color": "#13c2c2",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "DELETE",
+                "value": "DELETE",
+                "color": "#52c41a"
+            }
+        ]
+    },
+    "system.RoleType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "普通角色",
+                "value": 1,
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "label": "数据角色",
+                "value": 2,
+                "color": "#eb2f96",
+                "ext": []
+            }
+        ]
+    },
+    "system.Sex": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "color": "#fa541c",
+                "ext": [],
+                "label": "男",
+                "value": 1
+            },
+            {
+                "label": "女",
+                "value": 2,
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "color": "#fa541c",
+                "ext": [],
+                "label": "未知",
+                "value": 0
+            }
+        ]
+    },
+    "system.TaskScheduleCycle": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "color": "#faad14",
+                "ext": [],
+                "label": "每天",
+                "value": 1
+            },
+            {
+                "label": "每小时",
+                "value": 2,
+                "color": "#fa541c",
+                "ext": []
+            },
+            {
+                "value": 3,
+                "color": "#faad14",
+                "ext": [],
+                "label": "每周"
+            },
+            {
+                "label": "每月",
+                "value": 4,
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "value": 5,
+                "color": "#faad14",
+                "ext": [],
+                "label": "每年"
+            },
+            {
+                "label": "N小时",
+                "value": 6,
+                "color": "#1890ff",
+                "ext": []
+            },
+            {
+                "label": "N分钟",
+                "value": 7,
+                "color": "#13c2c2",
+                "ext": []
+            },
+            {
+                "value": 8,
+                "color": "#f5222d",
+                "ext": [],
+                "label": "N秒"
+            }
+        ]
+    },
+    "system.TaskScheduleMode": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "循环",
+                "value": 1,
+                "color": "#2196F3",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "单次",
+                "value": 0,
+                "color": "#4CAF50"
+            }
+        ]
+    },
+    "system.TaskScheduleType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "HTTP 请求（GET/POST）",
+                "value": 1,
+                "color": "#f5222d",
+                "ext": []
+            },
+            {
+                "value": 2,
+                "color": "#faad14",
+                "ext": [],
+                "label": "PHP 代码执行"
+            },
+            {
+                "label": "系统命令执行",
+                "value": 3,
+                "color": "#722ed1",
+                "ext": []
+            },
+            {
+                "label": "任务调度",
+                "value": 4,
+                "color": "#52c41a",
+                "ext": []
+            }
+        ]
+    },
+    "system.TenantAdminType": {
+        "status": 200,
+        "code": 0,
+        "options": []
+    },
+    "system.UserAdminType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "超级管理员",
+                "value": 1,
+                "color": "#fa541c",
+                "ext": []
+            },
+            {
+                "label": "普通管理员",
+                "value": 2,
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "label": "CODE",
+                "value": "CODE",
+                "color": "#722ed1",
+                "ext": []
+            }
+        ]
+    },
+    "system.Week": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "ext": [],
+                "label": "周一",
+                "value": 1,
+                "color": "#eb2f96"
+            },
+            {
+                "label": "周二",
+                "value": 2,
+                "color": "#fa541c",
+                "ext": []
+            },
+            {
+                "label": "周三",
+                "value": 3,
+                "color": "#eb2f96",
+                "ext": []
+            },
+            {
+                "label": "周四",
+                "value": 4,
+                "color": "#faad14",
+                "ext": []
+            },
+            {
+                "label": "周五",
+                "value": 5,
+                "color": "#13c2c2",
+                "ext": []
+            },
+            {
+                "ext": [],
+                "label": "周六",
+                "value": 6,
+                "color": "#1890ff"
+            },
+            {
+                "label": "周日",
+                "value": 0,
+                "color": "#eb2f96",
+                "ext": []
+            }
+        ]
+    },
+    "web.MenuCategory": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "value": 1,
+                "color": "#409EFF",
+                "ext": [],
+                "label": "导航菜单"
+            },
+            {
+                "ext": [],
+                "label": "会员菜单",
+                "value": 2,
+                "color": "#67C23A"
+            },
+            {
+                "color": "#E6A23C",
+                "ext": [],
+                "label": "头部动作菜单",
+                "value": 3
+            },
+            {
+                "value": 4,
+                "color": "#909399",
+                "ext": [],
+                "label": "底部菜单"
+            }
+        ]
+    },
+    "web.MenuTarget": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "当前窗口",
+                "value": 1,
+                "color": "#409EFF",
+                "ext": []
+            },
+            {
+                "label": "新窗口",
+                "value": 2,
+                "color": "#E6A23C",
+                "ext": []
+            }
+        ]
+    },
+    "web.MenuType": {
+        "status": 200,
+        "code": 0,
+        "options": [
+            {
+                "label": "目录",
+                "value": 1,
+                "color": "#409EFF",
+                "ext": []
+            },
+            {
+                "value": 2,
+                "color": "#67C23A",
+                "ext": [],
+                "label": "导航菜单"
+            },
+            {
+                "ext": [],
+                "label": "外部链接",
+                "value": 3,
+                "color": "#E6A23C"
+            },
+            {
+                "value": 4,
+                "color": "#909399",
+                "ext": [],
+                "label": "单页面"
+            }
+        ]
+    }
+}

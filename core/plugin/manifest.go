@@ -1,0 +1,118 @@
+package plugin
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+)
+
+// Manifest is the declarative plugin package descriptor (plugin.json), the
+// Go counterpart of the PHP config/info.php. Field names mirror the plan's
+// section 6 package format.
+type Manifest struct {
+	Key         string          `json:"key"`
+	Title       string          `json:"title"`
+	Description string          `json:"description"`
+	Author      string          `json:"author"`
+	Version     string          `json:"version"`
+	Type        string          `json:"type"`
+	Icon        string          `json:"icon"`
+	Cover       string          `json:"cover"`
+	SupportApp  json.RawMessage `json:"support_app"`
+	Require     struct {
+		Composer map[string]string `json:"composer"`
+		Plugins  []string          `json:"plugins"`
+	} `json:"require"`
+	NpmRequire struct {
+		Admin  map[string]string `json:"admin"`
+		Web    map[string]string `json:"web"`
+		Common map[string]string `json:"common"`
+	} `json:"npm_require"`
+	Uninstall struct {
+		DropTables    bool  `json:"drop_tables"`
+		RemoveDeps    bool  `json:"remove_dependencies"`
+		Undeletable   bool  `json:"undeletable"`
+		RemoveUploads *bool `json:"remove_upload"`
+	} `json:"uninstall"`
+}
+
+// LoadManifest reads and validates plugin/{key}/config/plugin.json (with a
+// legacy plugin/{key}/plugin.json fallback). The type field
+// must carry the madong prefix (madong or madong:*) like the PHP
+// PluginService::getLocalModules guard.
+func LoadManifest(p Paths, key string) (*Manifest, error) {
+	raw, err := os.ReadFile(p.ManifestPath(key))
+	if err != nil {
+		return nil, fmt.Errorf("插件配置文件不存在: %w", err)
+	}
+
+	var manifest Manifest
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		return nil, fmt.Errorf("插件配置文件格式错误: %w", err)
+	}
+
+	if manifest.Key == "" {
+		manifest.Key = key
+	}
+
+	if manifest.Key != key {
+		return nil, fmt.Errorf("插件标识不一致: 配置为 %q, 目录为 %q", manifest.Key, key)
+	}
+
+	if manifest.Version == "" {
+		manifest.Version = "1.0.0"
+	}
+
+	if manifest.Type == "" {
+		manifest.Type = "madong:app"
+	}
+
+	if !strings.HasPrefix(manifest.Type, "madong") {
+		return nil, fmt.Errorf("插件类型 %q 不是 madong 插件", manifest.Type)
+	}
+
+	return &manifest, nil
+}
+
+// SupportApps normalizes support_app (JSON array, single string, or a
+// comma-separated string) into a deduplicated slice, mirroring the PHP
+// normalizeSupportApps. Self references are kept: callers skip them.
+func (m *Manifest) SupportApps() []string {
+	fields := []string{}
+	if len(m.SupportApp) > 0 {
+		var single string
+		if json.Unmarshal(m.SupportApp, &single) == nil {
+			fields = splitCSV(single)
+		} else {
+			var list []string
+			if json.Unmarshal(m.SupportApp, &list) == nil {
+				fields = list
+			}
+		}
+	}
+
+	seen := map[string]bool{}
+	out := []string{}
+	for _, field := range fields {
+		field = strings.TrimSpace(field)
+		if field == "" || seen[field] {
+			continue
+		}
+
+		seen[field] = true
+		out = append(out, field)
+	}
+
+	return out
+}
+
+// supportAppCSV renders support_app the way sys_plugin stores it: a
+// comma-separated string.
+func (m *Manifest) supportAppCSV() string {
+	return strings.Join(m.SupportApps(), ",")
+}
+
+func splitCSV(raw string) []string {
+	return strings.FieldsFunc(raw, func(r rune) bool { return r == ',' })
+}

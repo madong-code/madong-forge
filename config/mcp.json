@@ -1,0 +1,24 @@
+{
+  "mcp": {
+    "enable": true,
+    "endpoint": "/mcp",
+    "server_name": "madong",
+    "server_version": "1.0.0",
+    "stateless": false,
+    "auth": {
+      "api_key": true,
+      "jwt": true,
+      "allow_anonymous": true,
+      "api_keys": {
+        "dev-editor-key-local": {
+          "name": "dev-editor",
+          "permissions": ["*"]
+        }
+      }
+    },
+    "tools": {},
+    "db_query": {
+      "allowed_prefixes": ["sys_"]
+    }
+  }
+}

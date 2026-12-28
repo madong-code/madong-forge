@@ -10,8 +10,15 @@
 /.vite
 /.vscode
 /.zed
-/app
-/app.exe
+/apps
+!/apps/
+/apps.exe
+/madong.exe
+/madong.exe~
+/config.local.json
+/install.lock
+/storage/install.lock
+/storage/plugin/
 /bootstrap/ssr
 /node_modules
 /public/build
