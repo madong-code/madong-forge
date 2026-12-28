@@ -6,5 +6,6 @@ import (
 )
 
 func main() {
+	bootstrap.InstallConsoleFilter()
 	laravel.Run(bootstrap.Options())
 }

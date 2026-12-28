@@ -30,6 +30,7 @@ func Options() laravel.Options {
 			APIPrefix: "/adminapi",
 			Health:    "/up",
 		},
-		Drivers: []db.Driver{mysql.Driver},
+		LogHandler: ConsoleLogHandler,
+		Drivers:    []db.Driver{mysql.Driver},
 	}
 }
