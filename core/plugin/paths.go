@@ -1,7 +1,8 @@
 // Package plugin is the declarative plugin engine: it installs and uninstalls
-// madong plugin packages (plugin.json + SQL + menu JSON + frontend source
-// trees) and streams the SSE progress contract the PHP PluginInstallService /
-// PluginUninstallService / PluginDependencyService generators produced.
+// madong plugin packages (config/info.json + migrations + menu JSON + frontend
+// source trees) and streams the SSE progress contract the PHP
+// PluginInstallService / PluginUninstallService / PluginDependencyService
+// generators produced.
 //
 // Standard package layout (new paths take precedence; legacy flat paths are
 // still accepted as fallbacks):
@@ -10,7 +11,7 @@
 //	  .gitignore                    ignore list used by git and release packing
 //	  register.go                   optional compile-time extension registration
 //	  config/
-//	    plugin.json                 plugin info / manifest
+//	    config/info.json            plugin info / manifest (PHP config/info.php)
 //	    installed.json              install marker (never packed into releases)
 //	  resource/
 //	    database/migrations/        compile-time Go migrations (preferred) or *.up.sql / *.down.sql
@@ -78,7 +79,7 @@ func (p Paths) legacyAppDir(key string) string {
 	return filepath.Join(p.pluginDir(key), "app")
 }
 
-// ConfigDir holds plugin info (plugin.json) and runtime install state
+// ConfigDir holds plugin info (info.json) and runtime install state
 // (installed.json), mirroring the PHP config/ directory.
 func (p Paths) ConfigDir(key string) string { return filepath.Join(p.pluginDir(key), "config") }
 
@@ -109,8 +110,11 @@ func firstOrPreferred(candidates ...string) string {
 	return candidates[0]
 }
 
+// ManifestPath prefers config/info.json (the PHP config/info.php counterpart),
+// falling back to legacy config/plugin.json or root plugin.json packages.
 func (p Paths) ManifestPath(key string) string {
 	return firstOrPreferred(
+		filepath.Join(p.ConfigDir(key), "info.json"),
 		filepath.Join(p.ConfigDir(key), "plugin.json"),
 		filepath.Join(p.pluginDir(key), "plugin.json"),
 	)

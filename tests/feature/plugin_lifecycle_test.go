@@ -25,7 +25,7 @@ func writePluginFixture(t *testing.T, base, root, key, version string, modern bo
 	if modern {
 		menuPath = filepath.Join(pkg, "resource", "data", "menu")
 		adminTemplate = filepath.Join(pkg, "resource", "template", "admin", "views", key)
-		manifestPath = filepath.Join(pkg, "config", "plugin.json")
+		manifestPath = filepath.Join(pkg, "config", "info.json")
 	} else {
 		menuPath = filepath.Join(pkg, "menu")
 		adminTemplate = filepath.Join(pkg, "admin", "views", key)

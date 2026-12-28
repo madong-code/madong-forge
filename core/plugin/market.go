@@ -26,7 +26,7 @@ var MarketFields = []string{
 	"category_name", "tags", "is_new", "is_hot", "update_time", "update_logs",
 }
 
-// ScanLocalModules reads every plugin/*/config/plugin.json package.
+// ScanLocalModules reads every plugin/*/config/info.json package.
 func ScanLocalModules(p Paths, authCode string) []map[string]any {
 	modules := []map[string]any{}
 

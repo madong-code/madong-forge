@@ -113,7 +113,7 @@ func TestDemoPluginOneStopFlow(t *testing.T) {
 	_ = archive.Close()
 	for _, want := range []string{
 		".gitignore",
-		"config/plugin.json",
+		"config/info.json",
 		"resource/data/menu/admin.json",
 		"resource/template/admin/views/madong_demo/index.vue",
 	} {

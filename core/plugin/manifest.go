@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// Manifest is the declarative plugin package descriptor (plugin.json), the
-// Go counterpart of the PHP config/info.php. Field names mirror the plan's
+// Manifest is the declarative plugin package descriptor (config/info.json),
+// the Go counterpart of the PHP config/info.php. Field names mirror the plan's
 // section 6 package format.
 type Manifest struct {
 	Key         string          `json:"key"`
@@ -46,8 +46,8 @@ type Manifest struct {
 	} `json:"uninstall"`
 }
 
-// LoadManifest reads and validates plugin/{key}/config/plugin.json (with a
-// legacy plugin/{key}/plugin.json fallback). The type field
+// LoadManifest reads and validates plugin/{key}/config/info.json (with legacy
+// config/plugin.json and plugin/{key}/plugin.json fallbacks). The type field
 // must carry the madong prefix (madong or madong:*) like the PHP
 // PluginService::getLocalModules guard.
 func LoadManifest(p Paths, key string) (*Manifest, error) {

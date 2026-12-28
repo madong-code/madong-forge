@@ -1,5 +1,5 @@
 // Package plugin holds the business logic for /plugin/develop/*: manifest
-// sync, registry CRUD, and plugin.json persistence. Data access lives in
+// sync, registry CRUD, and config/info.json persistence. Data access lives in
 // services/plugin.
 package plugin
 
@@ -133,7 +133,7 @@ func DevelopUpdate(ctx context.Context, engine coreplugin.Paths, id int64, input
 	return UpdateByID(ctx, row.ID, values)
 }
 
-// WriteManifest serializes plugin.json with a stable shape.
+// WriteManifest serializes config/info.json with a stable shape.
 func WriteManifest(engine coreplugin.Paths, key string, manifest *coreplugin.Manifest) error {
 	raw, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {

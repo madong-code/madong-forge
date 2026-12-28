@@ -19,7 +19,7 @@ import (
 // plugins/{key} packages plus the sys_plugin registry, the zip build, and
 // the madong delegation (auth-info) pair. The PHP scaffold generated a PHP
 // class tree; the Go packages are declarative, so the scaffold writes
-// config/plugin.json + resource/database/migrations/*.up.sql & *.down.sql
+// config/info.json + resource/database/migrations/*.up.sql & *.down.sql
 // (for runtime-installed packages; baked plugins may register Go migrations) +
 // resource/database/seeders/*.json + resource/data/menu/admin.json + .gitignore.
 
@@ -407,7 +407,7 @@ func scaffoldPackage(engine coreplugin.Paths, input struct {
 	return nil
 }
 
-// writeManifest serializes plugin.json with a stable shape.
+// writeManifest serializes config/info.json with a stable shape.
 func writeManifest(engine coreplugin.Paths, key string, manifest *coreplugin.Manifest) error {
 	raw, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {

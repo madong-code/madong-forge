@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerate bootstrap/plugin_imports.go from the plugin/ Go submodule.
-# Every plugin package carrying both config/plugin.json and register.go is
+# Every plugin package carrying both config/info.json (or legacy config/plugin.json) and register.go is
 # auto-discovered and baked into the binary via static blank imports.
 set -euo pipefail
 
@@ -30,7 +30,7 @@ KEYS=()
 for dir in "${DIRS[@]}"; do
   cur="${dir//\\//}"
   while [ "$cur" != "$PLUGIN_DIR" ] && [[ "$cur" == "$PLUGIN_DIR/"* ]]; do
-    if [ -f "$cur/config/plugin.json" ] && [ -f "$cur/register.go" ]; then
+    if { [ -f "$cur/config/info.json" ] || [ -f "$cur/config/plugin.json" ]; } && [ -f "$cur/register.go" ]; then
       KEYS+=("$(basename "$cur")")
       break
     fi

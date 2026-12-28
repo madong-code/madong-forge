@@ -44,7 +44,7 @@ cp -R "$TPL_ADMIN/dist" "$ROOT/public/admin"
 go build -o madong.exe .
 
 for key in "${KEYS[@]}"; do
-  test -f "$ROOT/plugin/$key/config/plugin.json"
+  test -f "$ROOT/plugin/$key/config/info.json" || test -f "$ROOT/plugin/$key/config/plugin.json"
   test -d "$ROOT/plugin/$key/resource/database/migrations"
   test -f "$ROOT/plugin/$key/resource/data/menu/admin.json"
   if ! grep -q "../plugin/$key/" "$ROOT/public/admin/js/"*.js; then

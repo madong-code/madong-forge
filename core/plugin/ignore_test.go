@@ -10,6 +10,39 @@ import (
 	"testing"
 )
 
+func TestManifestPathPreferenceAndLegacyFallback(t *testing.T) {
+	temp := t.TempDir()
+	root := filepath.Join(temp, "plugin")
+	key := "manifest_demo"
+	configDir := filepath.Join(root, key, "config")
+	if err := os.MkdirAll(configDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	p := plugin.ResolvePaths(temp)
+
+	legacy := filepath.Join(configDir, "plugin.json")
+	if err := os.WriteFile(legacy, []byte(`{"key":"`+key+`","version":"1.0.0","type":"madong:app"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := p.ManifestPath(key); got != legacy {
+		t.Fatalf("legacy ManifestPath = %q, want %q", got, legacy)
+	}
+	if m, err := plugin.LoadManifest(p, key); err != nil || m.Version != "1.0.0" {
+		t.Fatalf("legacy LoadManifest = %+v, %v", m, err)
+	}
+
+	info := filepath.Join(configDir, "info.json")
+	if err := os.WriteFile(info, []byte(`{"key":"`+key+`","version":"2.0.0","type":"madong:app"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := p.ManifestPath(key); got != info {
+		t.Fatalf("preferred ManifestPath = %q, want %q", got, info)
+	}
+	if m, err := plugin.LoadManifest(p, key); err != nil || m.Version != "2.0.0" {
+		t.Fatalf("preferred LoadManifest = %+v, %v", m, err)
+	}
+}
+
 func TestBuildZipRespectsIgnoreList(t *testing.T) {
 	temp := t.TempDir()
 	root := filepath.Join(temp, "plugin")
@@ -26,7 +59,7 @@ func TestBuildZipRespectsIgnoreList(t *testing.T) {
 	}
 
 	files := map[string]string{
-		"config/plugin.json":                   `{"key":"ignore_demo","version":"1.0.0","type":"madong:app"}`,
+		"config/info.json":                     `{"key":"ignore_demo","version":"1.0.0","type":"madong:app"}`,
 		"config/installed.json":                `{"status":"installed"}`,
 		".gitignore":                           "/config/installed.json\n/storage/\n*.tmp\n",
 		"resource/template/admin/index.vue":    "<template>demo</template>\n",
@@ -67,7 +100,7 @@ func TestBuildZipRespectsIgnoreList(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"config/plugin.json",
+		"config/info.json",
 		".gitignore",
 		"resource/template/admin/index.vue",
 	} {
