@@ -18,17 +18,30 @@ fi
 echo "==> plugin imports"
 bash scripts/gen_plugin_imports.sh --check
 
+# Plugin packages are distributed separately (ignored by .gitignore); the
+# plugin/ Go submodule may contain only go.mod/go.sum in a clean checkout.
+PLUGIN_HAS_GO=0
+if find plugin -name '*.go' | grep -q .; then
+  PLUGIN_HAS_GO=1
+fi
+
 echo "==> go vet"
 GOWORK=off go vet ./...
-(cd plugin && GOWORK=off go vet ./...)
+if [ "$PLUGIN_HAS_GO" -eq 1 ]; then
+  (cd plugin && GOWORK=off go vet ./...)
+fi
 
 echo "==> go build"
 GOWORK=off go build ./...
-(cd plugin && GOWORK=off go build ./...)
+if [ "$PLUGIN_HAS_GO" -eq 1 ]; then
+  (cd plugin && GOWORK=off go build ./...)
+fi
 
 echo "==> go test"
 GOWORK=off go test -count=1 ./...
-(cd plugin && GOWORK=off go test -count=1 ./...)
+if [ "$PLUGIN_HAS_GO" -eq 1 ]; then
+  (cd plugin && GOWORK=off go test -count=1 ./...)
+fi
 
 echo "==> dependency boundaries"
 fail=0

@@ -3,10 +3,8 @@ package bootstrap
 
 import (
 	coreplugin "madong/core/plugin"
-
-	_ "madong/plugin/madong_demo"
 )
 
 func init() {
-	coreplugin.MarkBaked("madong_demo")
+	coreplugin.MarkBaked()
 }

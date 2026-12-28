@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Regenerate bootstrap/plugin_imports.go from the plugin/ Go submodule.
-# Every plugin package carrying both config/info.json (or legacy config/plugin.json) and register.go is
-# auto-discovered and baked into the binary via static blank imports.
+# Every tracked plugin package carrying both config/info.json (or legacy
+# config/plugin.json) and register.go is auto-discovered and baked into the
+# binary via static blank imports.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,13 +25,25 @@ if ! command -v go >/dev/null 2>&1; then
   fi
 fi
 
-mapfile -t DIRS < <(cd "$PLUGIN_DIR" && GOWORK=off go list -f '{{.Dir}}' ./...)
+mapfile -t DIRS < <(cd "$PLUGIN_DIR" && GOWORK=off go list -f '{{.Dir}}' ./... 2>/dev/null)
+
+# Only bake plugin packages that belong to the main repository: local plugin
+# packages ignored by .gitignore (plugin/*) are managed by the plugin engine
+# and must not be imported by a clean checkout of this binary.
+IN_GIT=0
+if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  IN_GIT=1
+fi
 
 KEYS=()
 for dir in "${DIRS[@]}"; do
   cur="${dir//\\//}"
   while [ "$cur" != "$PLUGIN_DIR" ] && [[ "$cur" == "$PLUGIN_DIR/"* ]]; do
     if { [ -f "$cur/config/info.json" ] || [ -f "$cur/config/plugin.json" ]; } && [ -f "$cur/register.go" ]; then
+      rel="plugin/${cur#"$PLUGIN_DIR"/}"
+      if [ "$IN_GIT" -eq 1 ] && git -C "$ROOT" check-ignore -q "$rel"; then
+        break
+      fi
       KEYS+=("$(basename "$cur")")
       break
     fi
