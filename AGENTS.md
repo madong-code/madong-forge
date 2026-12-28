@@ -120,6 +120,26 @@ Plugin packages under `plugin/<key>/` keep Go code inside `internal/` (`handlers
 - Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Commit convention
+
+Backend commits use Conventional Commits type prefixes **without scope** and
+**Chinese subjects**: `<type>: <中文简述>`.
+Never write `<type>(scope): ...` (such as `feat(plugin): ...` or `docs(files): ...`)
+or English subjects.
+
+- Types: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `perf`, `build`, `ci`, `revert`.
+- Keep the Chinese subject concise with no trailing punctuation; put motivation, compatibility or breaking notes in the body.
+- Run `bash scripts/check.sh` before committing (gofmt, plugin imports, vet, build, test, dependency boundaries and layout checks).
+
+Examples:
+
+```text
+feat: 实现云存储上传驱动与对象存在性去重
+feat: 支持插件独立客户端端点安装与卸载
+docs: 补充云存储驱动与去重校验说明
+chore: 忽略插件包与本地测试脚本
+```
+
 ## Skills
 
 Bundled in `.agents/skills/` (no separate download). Load the relevant skill when working on these areas:

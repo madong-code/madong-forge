@@ -209,3 +209,21 @@ MCP：`POST/GET/DELETE /mcp`（Streamable HTTP）与 `madong-mcp:serve`（STDIO�
 
 前端开发：`cd ../template/admin && pnpm dev`（`VITE_NITRO_MOCK=false` 已将 `/adminapi`
 指向 `127.0.0.1:8500`）。`../template/admin/dist` 的生产构建产物由 `/admin` 提供服务。
+
+## 提交规范
+
+后端提交采用 Conventional Commits 类型前缀，格式为 `<type>: <中文简述>`，**无需 scope**
+（不要写 `feat(plugin): ...`、`docs(files): ...` 这类带括号 scope 的标题），提交信息直接使用中文。
+
+- 类型：`feat`、`fix`、`docs`、`refactor`、`chore`、`test`、`perf`、`build`、`ci`、`revert`。
+- 标题简明描述改动，句末不加标点；动机、兼容性或破坏性变更写在正文。
+- 提交前执行 `bash scripts/check.sh`（gofmt、插件导入、vet、build、test、依赖边界与目录门禁）。
+
+示例：
+
+```text
+feat: 实现云存储上传驱动与对象存在性去重
+feat: 支持插件独立客户端端点安装与卸载
+docs: 补充云存储驱动与去重校验说明
+chore: 忽略插件包与本地测试脚本
+```
