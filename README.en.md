@@ -1,19 +1,23 @@
-# Madong Forge — Go Port of Madong Admin
+# Madong Forge
 
 [简体中文](README.md) | English
 
-Go rewrite of the madong-admin PHP/Webman platform, built on the
-[laravel/go](https://github.com/laravel/go) skeleton (`0.x`) and
-`go.laravel.com v0.7.0`. Provides the `/adminapi/*` JSON API, `/install/*`
-wizard, `/upload/*` file access, `/admin/*` SPA static service for the Vue Vben
-Admin front end in `../template/admin` (`madong-single`), and an MCP server
-(`/mcp` Streamable HTTP + STDIO) built on `github.com/modelcontextprotocol/go-sdk/mcp`.
+Madong Forge is a laravel-go implementation built on
+[laravel/go](https://github.com/laravel/go) (`0.x`) and `go.laravel.com v0.7.0`.
+Its API contract stays in sync with madong PHP frontend templates, providing
+backend APIs, an install wizard, static asset serving and MCP capabilities for
+Vue Vben Admin front ends:
+
+- `/adminapi/*` JSON API and `/up` health check
+- `/install/*` install wizard and `/upload/*` file access
+- `/admin/*` SPA static service (companion front end in `../template/admin`, `madong-single`)
+- `/mcp` MCP service (Streamable HTTP + STDIO, built on `github.com/modelcontextprotocol/go-sdk/mcp`)
 
 ## Upstream & sync
 
 `https://github.com/madong-code/madong-forge.git` is based on the `laravel/go`
 `0.x` branch (`upstream`). The Git history retains all upstream commits and
-contributor attribution, with the Madong Go port applied on top.
+contributor attribution, with the Madong Forge application implementation applied on top.
 
 Framework updates are tracked by the `go.laravel.com` version in `go.mod`,
 independently of the upstream skeleton; skeleton changes are reviewed from
@@ -63,6 +67,7 @@ runs `config.Load()`, `shared.RegisterTranslations()` and
 ├── go.mod / go.sum              module madong, requires go.laravel.com v0.7.0
 ├── go.work / go.work.sum        workspace: . and ./plugin
 ├── AGENTS.md                    architecture and development conventions
+├── .agents/skills/              built-in Agent skills
 ├── bootstrap/app.go             application assembly (Packages / Routes / Drivers)
 ├── apps/
 │   ├── admin/                   backend /adminapi/* (admin.go, routes.go, web.go,
@@ -144,7 +149,7 @@ bash scripts/cli.sh madong-mcp:call tool_catalog '{"keyword":"demo"}'
 bash scripts/cli.sh serve --port 8500
 ```
 
-Framework commands are grouped like PHP `app/command` (`config`, `install`,
+Framework commands are grouped by function (`config`, `install`,
 `make`, `metadata`, `maintenance`, `plugin`) under `apps/commands/<group>/`;
 each group registers into `apps/commands/registry` from `init()`, and the root
 `apps/commands` package is a facade that blank-imports every group. Application
@@ -161,17 +166,41 @@ registered in `apps/admin/mcp/stdio.go`; the terminal HTTP catalog
 (`go build -o madong.exe .`); the binary name has nothing to do with the Go
 `module` name.
 
-If you only downloaded the backend source without `../template/admin` or
-`../template/web`, fetch the shared frontend templates with the Go port of
-PHP `madong-download:template`:
+### Frontend templates & platform URLs
+
+Use `madong-download:template` to fetch the companion frontend templates. Defaults
+are mirror `github`, branch `main` and method `git`; override with `--mirror`,
+`--branch`, `--method` and `--force`:
 
 ```bash
 bash scripts/cli.sh madong-download:template              # admin + web
 bash scripts/cli.sh madong-download:template --mirror=gitee --method=zip --force
 ```
 
-Mirrors, repositories and template paths live in `config/install.json`
-(overridable via `config.local.json` or `MADONG_INSTALL_*` env vars).
+Template / platform repository mapping (from `install.download.mirrors` in
+`config/install.json`):
+
+| Template / purpose | Target path | GitHub official | Gitee mirror | GitCode mirror |
+| --- | --- | --- | --- | --- |
+| single (admin) | `template/admin` | https://github.com/madong-code/madong-single.git | https://gitee.com/motion-code/madong-single.git | https://gitcode.com/motion-code/madong-single.git |
+| aura (admin) | `template/admin` | https://github.com/madong-code/madong-aura.git | https://gitee.com/motion-code/madong-aura.git | https://gitcode.com/motion-code/madong-aura.git |
+| web (public site) | `template/web` | https://github.com/madong-code/web-nuxt.git | https://gitee.com/motion-code/web-nuxt.git | https://gitcode.com/motion-code/web-nuxt.git |
+
+Agent skills are bundled in `.agents/skills/` and require no separate download.
+
+ZIP archive URL templates (`archive_templates`; `{path}` is the repository path
+and `{branch}` is the branch):
+
+| Platform | Archive URL template |
+| --- | --- |
+| GitHub | `https://github.com/{path}/archive/refs/heads/{branch}.zip` |
+| Gitee | `https://gitee.com/{path}/repository/archive/{branch}.zip` |
+| GitCode | `https://gitcode.com/{path}/archive/{branch}.zip` |
+
+Mirrors, repositories, template paths and archive templates are configured in
+`config/install.json` and overridable via `config.local.json` or `MADONG_INSTALL_*`
+env vars. To add a platform, append a matching repository map under `mirrors` and
+add the corresponding column to the table above.
 
 ## Plugin management
 

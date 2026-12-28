@@ -1,17 +1,20 @@
-# Madong Forge — Madong Admin Go 版
+# Madong Forge
 
 [English](README.en.md) | 简体中文
 
-基于 [laravel/go](https://github.com/laravel/go) 骨架（`0.x`）与 `go.laravel.com v0.7.0`
-构建的 madong-admin PHP/Webman 平台 Go 重写版。提供 `/adminapi/*` JSON API、
-`/install/*` 安装向导、`/upload/*` 文件访问、`/admin/*` 前端 SPA 静态服务
-（配套 Vue Vben Admin 前端位于 `../template/admin`，即 `madong-single`），以及基于
-`github.com/modelcontextprotocol/go-sdk/mcp` 的 MCP 服务（`/mcp`，Streamable HTTP + STDIO）。
+Madong Forge 是基于 [laravel/go](https://github.com/laravel/go)（`0.x`）与
+`go.laravel.com v0.7.0` 构建的 laravel-go 实现；接口契约同步支持 madong PHP 版前端模板，
+面向 Vue Vben Admin 前端提供后台 API、安装向导、静态资源服务与 MCP 能力：
+
+- `/adminapi/*` JSON API 与 `/up` 健康检查
+- `/install/*` 安装向导、`/upload/*` 文件访问
+- `/admin/*` 前端 SPA 静态服务（配套前端位于 `../template/admin`，即 `madong-single`）
+- `/mcp` MCP 服务（Streamable HTTP + STDIO，基于 `github.com/modelcontextprotocol/go-sdk/mcp`）
 
 ## 上游与同步
 
 `https://github.com/madong-code/madong-forge.git` 基于 `laravel/go` 的 `0.x` 分支
-（`upstream`）。仓库 Git 历史完整保留了上游提交与贡献者信息，在此之上叠加 Madong Go 版改造。
+（`upstream`）。仓库 Git 历史完整保留了上游提交与贡献者信息，在此之上叠加 Madong Forge 应用实现。
 
 框架版本通过 `go.mod` 中的 `go.laravel.com` 独立跟踪，与上游骨架解耦；骨架本身的变更
 从 `upstream` 对照后按需合并：
@@ -56,6 +59,7 @@ go test ./...
 ├── go.mod / go.sum              module madong，依赖 go.laravel.com v0.7.0
 ├── go.work / go.work.sum        workspace：. 与 ./plugin
 ├── AGENTS.md                    架构与开发约定
+├── .agents/skills/              内置 Agent 技能
 ├── bootstrap/app.go             应用装配（Packages / Routes / Drivers）
 ├── apps/
 │   ├── admin/                   后台 /adminapi/*（admin.go、routes.go、web.go、dispatch.go、
@@ -127,7 +131,7 @@ bash scripts/cli.sh madong-mcp:call tool_catalog '{"keyword":"demo"}'
 bash scripts/cli.sh serve --port 8500
 ```
 
-框架命令按 PHP `app/command` 风格分组（`config`、`install`、`make`、`metadata`、
+框架命令按功能分组（`config`、`install`、`make`、`metadata`、
 `maintenance`、`plugin`）放在 `apps/commands/<group>/`；每组在 `init()` 中注册到
 `apps/commands/registry`，根 `apps/commands` 包作为门面空导入所有分组。
 应用模块通过 `commands.Register` 注册，内置插件通过 `core/plugin.RegisterCommands` →
@@ -140,16 +144,37 @@ bash scripts/cli.sh serve --port 8500
 `madong.exe` 是 `bash scripts/build-binary.sh` 生成的发布二进制
 （等价于 `go build -o madong.exe .`），其名称与 Go `module` 名无关。
 
-若只下载了后端源码而没有 `../template/admin` 或 `../template/web`，可使用 PHP
-`madong-download:template` 的 Go 实现拉取共用前端模板：
+### 前端模板与平台地址
+
+使用 `madong-download:template` 拉取配套前端模板，默认镜像 `github`、分支 `main`、
+方式 `git`，可通过 `--mirror`、`--branch`、`--method`、`--force` 覆盖：
 
 ```bash
 bash scripts/cli.sh madong-download:template              # admin + web
 bash scripts/cli.sh madong-download:template --mirror=gitee --method=zip --force
 ```
 
-镜像、仓库与模板路径配置在 `config/install.json`
-（可通过 `config.local.json` 或 `MADONG_INSTALL_*` 环境变量覆盖）。
+模板与平台仓库地址对照（对应 `config/install.json` 的 `install.download.mirrors`）：
+
+| 模板 / 用途 | 落地路径 | GitHub 官方源 | Gitee 国内镜像 | GitCode 国内镜像 |
+| --- | --- | --- | --- | --- |
+| single（管理端） | `template/admin` | https://github.com/madong-code/madong-single.git | https://gitee.com/motion-code/madong-single.git | https://gitcode.com/motion-code/madong-single.git |
+| aura（管理端） | `template/admin` | https://github.com/madong-code/madong-aura.git | https://gitee.com/motion-code/madong-aura.git | https://gitcode.com/motion-code/madong-aura.git |
+| web（前台） | `template/web` | https://github.com/madong-code/web-nuxt.git | https://gitee.com/motion-code/web-nuxt.git | https://gitcode.com/motion-code/web-nuxt.git |
+
+Agent 技能已内置在 `.agents/skills/`，无需单独下载。
+
+ZIP 归档下载地址模板（`archive_templates`，`{path}` 为仓库路径、`{branch}` 为分支）：
+
+| 平台 | 归档 URL 模板 |
+| --- | --- |
+| GitHub | `https://github.com/{path}/archive/refs/heads/{branch}.zip` |
+| Gitee | `https://gitee.com/{path}/repository/archive/{branch}.zip` |
+| GitCode | `https://gitcode.com/{path}/archive/{branch}.zip` |
+
+镜像、仓库、模板路径与归档模板均在 `config/install.json` 配置，可通过
+`config.local.json` 或 `MADONG_INSTALL_*` 环境变量覆盖；扩展平台时只需在
+`mirrors` 中追加同结构的仓库映射，并在上表补充对应列。
 
 ## 插件管理
 
