@@ -59,6 +59,13 @@ func Insert(ctx context.Context, values db.Values) error {
 	return db.Table(TableUpload).Insert(ctx, values)
 }
 
+// UpdateByID refreshes an existing upload row in place (used when a dedupe
+// hit turns out to have lost its physical/remote object).
+func UpdateByID(ctx context.Context, id int64, values db.Values) error {
+	_, err := db.Table(TableUpload).WhereEq("id", id).Update(ctx, values)
+	return err
+}
+
 // ListByIDs returns the upload rows with the given ids.
 func ListByIDs(ctx context.Context, ids []int64) ([]models.Upload, error) {
 	return db.Table(TableUpload).WhereIn("id", ids).Get[models.Upload](ctx)

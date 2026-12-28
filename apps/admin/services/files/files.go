@@ -150,10 +150,10 @@ func RemoveWithStorage(ctx context.Context, ids []int64) ([]string, error) {
 	return deleted, nil
 }
 
-// ServiceUpload mirrors UploadService::upload with the Local adapter inlined
-// (the Go port serves the local driver only): the config rows decide the
-// root/dirname/domain, the md5 names the file, the bytes land first, and the
-// hash+platform+space+source dedupe returns the existing row on a hit.
+// ServiceUpload mirrors UploadService::upload: the sys_config upload mode and
+// driver row decide the storage backend (local/oss/cos/qiniu/s3), the md5
+// names the file, and the hash+platform+space+source dedupe returns the
+// existing row only when both its record and its object are still present.
 func ServiceUpload(ctx context.Context, file UploadFile, subDir, defaultSub, host string, uid int64) (*UploadRow, error) {
 	if file.Open == nil {
 		return nil, errors.New("未找到符合条件的文件资源")
@@ -165,25 +165,16 @@ func ServiceUpload(ctx context.Context, file UploadFile, subDir, defaultSub, hos
 	}
 
 	mode := strings.TrimSpace(textOf(uploadCfg["mode"]))
-	if mode == "" {
-		mode = "local"
+	driver, err := newStorageDriver(ctx, mode, host)
+	if err != nil {
+		return nil, err
 	}
+	mode = driver.Mode()
+	space, source := driver.Space(), "default"
 
-	if mode != "local" {
-		return nil, fmt.Errorf("不支持的存储类型:%s", mode)
-	}
-
-	// spaceMark: the local driver has no private space; source stays default.
-	space, source := "default", "default"
-
-	rootDir, domain := "upload", ""
-	if local := fetchConfigMap(ctx, "local"); len(local) > 0 {
-		if v := strings.TrimSpace(textOf(local["root_dir"])); v != "" {
-			rootDir = v
-		} else if v := strings.TrimSpace(textOf(local["dirname"])); v != "" {
-			rootDir = v
-		}
-		domain = strings.TrimSuffix(strings.TrimSpace(textOf(local["domain"])), "/")
+	rootDir := driver.Dirname()
+	if mode == "local" && rootDir == "" {
+		rootDir = "upload"
 	}
 
 	sub := strings.Trim(subDir, "/\\")
@@ -194,12 +185,12 @@ func ServiceUpload(ctx context.Context, file UploadFile, subDir, defaultSub, hos
 		return nil, errors.New("子目录路径非法")
 	}
 
-	fullDir := rootDir + "/" + sub
-
-	hash, err := fileHash(file.Path)
+	content, err := readUploadBytes(file)
 	if err != nil {
 		return nil, err
 	}
+	digest := md5.Sum(content)
+	hash := hex.EncodeToString(digest[:])
 
 	ext := strings.ToLower(file.Extension)
 	if ext == "" {
@@ -210,34 +201,30 @@ func ServiceUpload(ctx context.Context, file UploadFile, subDir, defaultSub, hos
 	}
 
 	saveFilename := hash + "." + ext
-	relative := fullDir + "/" + saveFilename
+	relative := joinObjectKey(rootDir, sub, saveFilename)
 
-	// land the file before the dedupe check, like the PHP upload() flow;
-	// a hit leaves the fresh copy in place and returns the old row.
-	absPath := filepath.Join(StorageRoot, filepath.FromSlash(relative))
-	if err := copyUpload(file, absPath); err != nil {
+	existing, stale, err := checkDedupe(ctx, driver, hash, mode, space, source)
+	if err != nil {
 		return nil, err
 	}
-
-	if existing, found, err := FindDedupe(ctx, hash, mode, space, source); err == nil && found && existing.ID != 0 {
+	if existing != nil {
 		return WrapRow(existing), nil
 	}
 
-	// url = domain + '/' + fullDir + '/' + saveFilename (the Local adapter),
-	// then full_url: absolute URLs pass through, the rest gains //host.
-	url := domain + "/" + relative
+	if err := driver.Put(ctx, relative, content, file.ContentType); err != nil {
+		return nil, err
+	}
 
 	now := time.Now().Unix()
 	data := db.Values{
-		"id":                snowflake.Next(),
-		"url":               fullURL(host, url),
+		"url":               driver.PublicURL(relative),
 		"size":              file.Size,
 		"size_info":         formatBytes(file.Size),
 		"hash":              hash,
 		"filename":          saveFilename,
 		"original_filename": file.Name,
 		"base_path":         "/" + relative,
-		"path":              StorageRoot + "/" + relative,
+		"path":              driver.ObjectPath(relative),
 		"ext":               ext,
 		"content_type":      file.ContentType,
 		"platform":          mode,
@@ -251,10 +238,67 @@ func ServiceUpload(ctx context.Context, file UploadFile, subDir, defaultSub, hos
 		data["updated_by"] = uid
 	}
 
+	return persistUpload(ctx, stale, data)
+}
+
+// checkDedupe resolves a dedupe hit in two halves: the sys_upload row must
+// exist AND its physical/remote object must still be present. When the row
+// exists but the object is gone, it returns the row as stale so the upload
+// can re-land the object and repair that row in place (preserving its ID)
+// instead of being permanently blocked by a ghost record.
+func checkDedupe(ctx context.Context, driver StorageDriver, hash, mode, space, source string) (existing, stale *models.Upload, err error) {
+	row, found, err := FindDedupe(ctx, hash, mode, space, source)
+	if err != nil || !found || row.ID == 0 {
+		return nil, nil, err
+	}
+
+	key := cloudObjectKey(row)
+	if mode == "local" {
+		root := filepath.ToSlash(filepath.Clean(StorageRoot)) + "/"
+		key = strings.TrimPrefix(key, root)
+	}
+	if key == "" {
+		return nil, row, nil
+	}
+
+	ok, err := driver.Exists(ctx, key)
+	if err != nil {
+		return nil, nil, err
+	}
+	if ok {
+		return row, nil, nil
+	}
+	return nil, row, nil
+}
+
+// persistUpload inserts a fresh row or repairs a stale dedupe row in place.
+func persistUpload(ctx context.Context, stale *models.Upload, data db.Values) (*UploadRow, error) {
+	now := time.Now().Unix()
+	if stale != nil && stale.ID != 0 {
+		update := make(db.Values, len(data))
+		for key, value := range data {
+			if key != "id" && key != "created_at" && key != "created_by" {
+				update[key] = value
+			}
+		}
+		update["updated_at"] = now
+		if err := UpdateByID(ctx, stale.ID, update); err != nil {
+			return nil, err
+		}
+		row, found, err := FindByID(ctx, stale.ID)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return nil, errors.New("数据未找到")
+		}
+		return WrapRow(row), nil
+	}
+
+	data["id"] = snowflake.Next()
 	if err := Insert(ctx, data); err != nil {
 		return nil, err
 	}
-
 	row, found, err := FindByID(ctx, data["id"])
 	if err != nil {
 		return nil, err
@@ -262,14 +306,13 @@ func ServiceUpload(ctx context.Context, file UploadFile, subDir, defaultSub, hos
 	if !found {
 		return nil, errors.New("数据未找到")
 	}
-
 	return WrapRow(row), nil
 }
 
 // SaveNetworkImage mirrors UploadService::saveNetworkImage: fetch with the
-// SSRF guards, dedupe by hash+platform+space+source, land via the local
-// adapter, and record the row — whose url column keeps the relative path,
-// unlike upload() (saveNetworkImage never passes full_url).
+// SSRF guards, dedupe by hash+platform+space+source, land via the active
+// storage driver, and record the row — whose url column keeps the relative
+// path, unlike upload() (saveNetworkImage never passes full_url).
 func SaveNetworkImage(ctx context.Context, rawURL, subDir string, uid int64) (*UploadRow, error) {
 	if strings.TrimSpace(rawURL) == "" {
 		return nil, errors.New("图片地址不能为空")
@@ -281,23 +324,16 @@ func SaveNetworkImage(ctx context.Context, rawURL, subDir string, uid int64) (*U
 	}
 	defer os.Remove(fetched.path)
 
-	mode, space, source := "local", "default", "default"
-
-	if existing, found, err := FindDedupe(ctx, fetched.hash, mode, space, source); err == nil && found && existing.ID != 0 {
-		return WrapRow(existing), nil
+	uploadCfg := fetchConfigMap(ctx, "upload")
+	driver, err := newStorageDriver(ctx, textOf(uploadCfg["mode"]), "")
+	if err != nil {
+		return nil, err
 	}
+	mode, space, source := driver.Mode(), driver.Space(), "default"
 
-	// the PHP service rejects a missing local row explicitly here.
-	local := fetchConfigMap(ctx, "local")
-	if len(local) == 0 {
-		return nil, errors.New("缺少本地上传配置信息")
-	}
-
-	rootDir := "upload"
-	if v := strings.TrimSpace(textOf(local["root_dir"])); v != "" {
-		rootDir = v
-	} else if v := strings.TrimSpace(textOf(local["dirname"])); v != "" {
-		rootDir = v
+	rootDir := driver.Dirname()
+	if mode == "local" && rootDir == "" {
+		rootDir = "upload"
 	}
 
 	sub := strings.Trim(subDir, "/\\")
@@ -305,25 +341,23 @@ func SaveNetworkImage(ctx context.Context, rawURL, subDir string, uid int64) (*U
 		return nil, errors.New("子目录路径非法")
 	}
 
-	fullDir := rootDir
-	if sub != "" {
-		fullDir += "/" + sub
-	}
-
 	saveFilename := fetched.hash + "." + fetched.ext
-	relative := fullDir + "/" + saveFilename
+	relative := joinObjectKey(rootDir, sub, saveFilename)
 
-	absPath := filepath.Join(StorageRoot, filepath.FromSlash(relative))
-	if err := os.MkdirAll(filepath.Dir(absPath), 0o755); err != nil {
+	existing, stale, err := checkDedupe(ctx, driver, fetched.hash, mode, space, source)
+	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(absPath, fetched.data, 0o644); err != nil {
+	if existing != nil {
+		return WrapRow(existing), nil
+	}
+
+	if err := driver.Put(ctx, relative, fetched.data, fetched.contentType); err != nil {
 		return nil, err
 	}
 
 	now := time.Now().Unix()
 	data := db.Values{
-		"id":                snowflake.Next(),
 		"platform":          mode,
 		"space":             space,
 		"source":            source,
@@ -344,19 +378,7 @@ func SaveNetworkImage(ctx context.Context, rawURL, subDir string, uid int64) (*U
 		data["created_by"] = uid
 	}
 
-	if err := Insert(ctx, data); err != nil {
-		return nil, err
-	}
-
-	row, found, err := FindByID(ctx, data["id"])
-	if err != nil {
-		return nil, err
-	}
-	if !found {
-		return nil, errors.New("数据未找到")
-	}
-
-	return WrapRow(row), nil
+	return persistUpload(ctx, stale, data)
 }
 
 // FindUploadByID returns the upload row for a download-by-id request.
@@ -507,8 +529,29 @@ func sniffImage(data []byte) (string, string) {
 // rejected or missing key only logs.
 func purgeStorageObject(row *models.Upload) {
 	platform := strings.TrimSpace(text(row.Platform))
+	if platform == "" {
+		return
+	}
+
+	if platform != "local" {
+		object := cloudObjectKey(row)
+		if object == "" {
+			return
+		}
+		ctx := context.Background()
+		driver, err := newStorageDriver(ctx, platform, "")
+		if err != nil {
+			log.Printf("附件云端驱动初始化失败 id=%d platform=%s key=%s error=%v", row.ID, platform, object, err)
+			return
+		}
+		if err := driver.Delete(ctx, object); err != nil {
+			log.Printf("附件云端对象删除失败 id=%d platform=%s key=%s error=%v", row.ID, platform, object, err)
+		}
+		return
+	}
+
 	key := strings.TrimSpace(OrString(row.Path, row.BasePath))
-	if platform == "" || key == "" {
+	if key == "" {
 		return
 	}
 
@@ -522,6 +565,29 @@ func purgeStorageObject(row *models.Upload) {
 	if err := os.Remove(resolved); err != nil && !os.IsNotExist(err) {
 		log.Printf("附件物理资源删除失败 id=%d platform=%s key=%s error=%v", row.ID, platform, resolved, err)
 	}
+}
+
+// cloudObjectKey derives the object key from sys_upload.base_path (preferred)
+// or the "<mode>://<bucket>/<key>" path fallback; it drives both dedupe
+// existence checks and cloud object deletion.
+func cloudObjectKey(row *models.Upload) string {
+	key := strings.TrimSpace(text(row.BasePath))
+	if key == "" {
+		key = strings.TrimSpace(text(row.Path))
+		if index := strings.Index(key, "://"); index >= 0 {
+			rest := key[index+3:]
+			if slash := strings.Index(rest, "/"); slash >= 0 {
+				key = rest[slash+1:]
+			} else {
+				key = ""
+			}
+		}
+	}
+	key = strings.TrimPrefix(strings.ReplaceAll(key, "\\", "/"), "/")
+	if hasTraversalSegment(key) {
+		return ""
+	}
+	return key
 }
 
 // AbsolutePath resolves a storage-relative path against the process working
@@ -587,47 +653,6 @@ func fullURL(host, value string) string {
 	}
 
 	return "//" + host + value
-}
-
-// copyUpload writes the temporary upload into the storage tree.
-func copyUpload(file UploadFile, target string) error {
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
-	}
-
-	source, err := file.Open()
-	if err != nil {
-		return err
-	}
-	defer source.Close()
-
-	out, err := os.Create(target)
-	if err != nil {
-		return err
-	}
-
-	_, copyErr := io.Copy(out, source)
-	if closeErr := out.Close(); copyErr == nil {
-		copyErr = closeErr
-	}
-
-	return copyErr
-}
-
-// fileHash computes the md5 that doubles as unique id, hash, and filename.
-func fileHash(path string) (string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	digest := md5.New()
-	if _, err := io.Copy(digest, f); err != nil {
-		return "", err
-	}
-
-	return hex.EncodeToString(digest.Sum(nil)), nil
 }
 
 // formatBytes mirrors the PHP helper: 1024 stays B, sizes divide until they

@@ -408,7 +408,8 @@
             "bucket": "",
             "domain": "",
             "endpoint": "",
-            "dirname": ""
+            "dirname": "",
+            "is_private": 0
         },
         "is_sys": 1,
         "enabled": 1,
@@ -429,7 +430,8 @@
             "bucket": "",
             "domain": "",
             "region": "",
-            "dirname": ""
+            "dirname": "",
+            "is_private": 0
         },
         "is_sys": 1,
         "enabled": 1,
@@ -450,7 +452,8 @@
             "bucket": "",
             "domain": "",
             "region": "",
-            "dirname": ""
+            "dirname": "",
+            "is_private": 0
         },
         "is_sys": 1,
         "enabled": 1,
@@ -474,7 +477,8 @@
             "region": "",
             "version": "",
             "endpoint": "",
-            "acl": ""
+            "acl": "",
+            "is_private": 0
         },
         "is_sys": 1,
         "enabled": 1,

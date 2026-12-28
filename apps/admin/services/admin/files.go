@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"go.laravel.com/db"
 	"madong/apps/shared/models"
+	"strings"
 )
 
 // AppendUploadInfo mirrors ConfigService::appendUploadInfo plus the PHP
@@ -25,18 +26,29 @@ func AppendUploadInfo(ctx context.Context, settings map[string]any) {
 			if value, ok := upload["mode"].(string); ok && value != "" {
 				mode = value
 			}
+		}
+	}
 
-			if mode != "local" {
-				if domain, ok := upload["domain"].(string); ok {
-					cdnURL = domain
+	// Cloud runtime info comes from the active driver's own config row, so
+	// switching bucket/domain takes effect immediately (PHP UploadFile::runtimeInfo).
+	if mode != "local" {
+		if row, err := db.Table("sys_config").WhereEq("code", mode).First[models.Config](ctx); err == nil && row.Content != nil {
+			driver := map[string]any{}
+			if json.Unmarshal([]byte(*row.Content), &driver) == nil {
+				if domain, ok := driver["domain"].(string); ok {
+					cdnURL = strings.TrimSuffix(domain, "/")
 				}
-
-				if private, ok := upload["is_private"].(bool); ok {
+				switch private := driver["is_private"].(type) {
+				case bool:
 					isPrivate = private
+				case float64:
+					isPrivate = private != 0
+				case string:
+					value := strings.ToLower(strings.TrimSpace(private))
+					isPrivate = value == "1" || value == "true" || value == "yes"
 				}
-
-				if prefix, ok := upload["storage_prefix"].(string); ok {
-					storagePrefix = prefix
+				if prefix, ok := driver["dirname"].(string); ok {
+					storagePrefix = strings.Trim(prefix, "/")
 				}
 			}
 		}

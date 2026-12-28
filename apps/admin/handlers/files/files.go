@@ -1,11 +1,9 @@
 // Package files serves /system/files/*: the attachment surface the PHP
 // FilesController backed by UploadService — the generic list/show, the
-// password-guarded delete with physical storage cleanup, the local uploads,
-// the network-image fetch (SSRF-guarded), the streaming downloads, the
-// token-free access-url resolution, and the guarded export download. The Go
-// port implements the local storage driver only: sys_config's upload row
-// keeps mode=local, so StorageUrl resolution always returns an empty list
-// and every file lands under the public storage root (/upload URLs).
+// password-guarded delete with physical storage cleanup, the mode-selected
+// uploads (local/oss/cos/qiniu/s3), the network-image fetch (SSRF-guarded),
+// the streaming downloads, the token-free access-url resolution, and the
+// guarded export download.
 package files
 
 import (
@@ -19,6 +17,7 @@ import (
 	"madong/core/crud"
 	"madong/core/foundation/envelope"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -103,7 +102,7 @@ func DownloadResourceByID(r *web.Request) *web.Response {
 		return envelope.FailMsg("数据未找到")
 	}
 
-	return downloadRow(row)
+	return downloadRow(r, row)
 }
 
 // DownloadResourceByHash answers GET /system/files/download-by-hash/{hash}.
@@ -118,13 +117,13 @@ func DownloadResourceByHash(r *web.Request) *web.Response {
 		return envelope.FailMsg("数据未找到")
 	}
 
-	return downloadRow(row)
+	return downloadRow(r, row)
 }
 
 // AccessUrls answers POST /system/files/access-urls without a token (the
-// PHP AllowAnonymous attribute). StorageUrl::resolveMany returns nothing
-// for the local driver — local storage shares the site origin, so the
-// front end keeps its relative paths — but the keys shape check still runs.
+// PHP AllowAnonymous attribute). StorageUrl::resolveMany returns each key's
+// canonical public address for cloud spaces, a temporary signed URL for
+// private cloud spaces, and an empty list for local storage.
 func AccessUrls(r *web.Request) *web.Response {
 	var body map[string]any
 	if err := r.BindInto(&body); err != nil {
@@ -136,13 +135,25 @@ func AccessUrls(r *web.Request) *web.Response {
 		keys = []any{}
 	}
 
-	switch keys.(type) {
-	case []any, string:
+	var requested []string
+	switch value := keys.(type) {
+	case []any:
+		for _, item := range value {
+			if text, ok := item.(string); ok {
+				requested = append(requested, text)
+			}
+		}
+	case string:
+		for _, item := range strings.Split(value, ",") {
+			if trimmed := strings.TrimSpace(item); trimmed != "" {
+				requested = append(requested, trimmed)
+			}
+		}
 	default:
 		return envelope.FailMsg("参数 keys 必须是数组")
 	}
 
-	return envelope.SuccessMsg("ok", []any{})
+	return envelope.SuccessMsg("ok", svcfiles.ResolveAccessUrls(r.Context(), requested, r.Host))
 }
 
 // UploadImage answers POST /system/files/upload-image: the multipart file
@@ -296,13 +307,18 @@ func uploadFileOf(file *web.Upload) svcfiles.UploadFile {
 	}
 }
 
-// downloadRow streams the stored file back, mirroring response()->download(
-// $data->path, $data->filename). The stored paths are process-relative, so
-// the download hands web.Download an absolute path — relative ones would
-// resolve against the application base path instead of the working dir.
-func downloadRow(row *models.Upload) *web.Response {
+// downloadRow streams local files back, mirroring response()->download(
+// $data->path, $data->filename). Cloud objects have no local file: redirect
+// to their canonical (or signed, for private spaces) address instead.
+func downloadRow(r *web.Request, row *models.Upload) *web.Response {
 	resolved := svcfiles.ResolveLocalPath(svcfiles.OrString(row.Path, row.BasePath))
 	if resolved == "" {
+		platform := strings.TrimSpace(svcfiles.TextPtr(row.Platform))
+		if platform != "" && platform != "local" {
+			if target, ok := svcfiles.ResolveObjectURL(r.Context(), platform, svcfiles.OrString(row.BasePath, row.Path), r.Host, 15*time.Minute); ok {
+				return web.Redirect(target)
+			}
+		}
 		return envelope.FailMsg("数据未找到")
 	}
 
