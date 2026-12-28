@@ -19,31 +19,29 @@ import (
 //	seeders/demo_notes.json
 //
 // Migrations are versioned and recorded in the framework's `migrations` table
-// under the `plugin:<key>:<name>` namespace, so installs are repeatable and
-// uninstalls can roll back deterministically. Legacy install.sql /
-// uninstall.sql under resource/database (or app/database) remain supported as
-// a fallback for packages without a migrations/ directory.
+// under the `plugin:<key>:<name>` namespace, so installs, upgrades and
+// uninstalls all follow the same deterministic lifecycle as the host app.
+// One-off install.sql / uninstall.sql scripts are intentionally not supported.
 
 const pluginMigrationNamespace = "plugin:"
 
 // RunMigrations applies versioned *.up.sql files through db.Migrator and then
 // inserts declarative JSON seeders. It returns the number of applied
-// migrations plus inserted seed rows, and whether any migration/seeder files
-// were present (so Install knows whether to fall back to install.sql).
-func RunMigrations(ctx context.Context, p Paths, key string) (int, bool, error) {
+// migrations plus inserted seed rows.
+func RunMigrations(ctx context.Context, p Paths, key string) (int, error) {
 	dir := p.MigrationsDir(key)
 	seedDir := p.SeedersDir(key)
 
 	upFiles, err := sortedSQLFiles(dir, ".up.sql")
 	if err != nil {
-		return 0, false, err
+		return 0, err
 	}
 	seedFiles, err := sortedJSONFiles(seedDir)
 	if err != nil {
-		return 0, false, err
+		return 0, err
 	}
 	if len(upFiles) == 0 && len(seedFiles) == 0 {
-		return 0, false, nil
+		return 0, nil
 	}
 
 	applied := 0
@@ -53,7 +51,7 @@ func RunMigrations(ctx context.Context, p Paths, key string) (int, bool, error) 
 			base := strings.TrimSuffix(filepath.Base(file), ".up.sql")
 			raw, err := os.ReadFile(file)
 			if err != nil {
-				return 0, true, err
+				return 0, err
 			}
 			statements := splitSQL(string(raw))
 			migrations = append(migrations, db.Migration{
@@ -71,17 +69,17 @@ func RunMigrations(ctx context.Context, p Paths, key string) (int, bool, error) 
 
 		count, err := runPluginMigrations(ctx, migrations)
 		if err != nil {
-			return 0, true, err
+			return 0, err
 		}
 		applied = count
 	}
 
 	seeded, err := RunSeeders(ctx, p, key)
 	if err != nil {
-		return applied, true, err
+		return applied, err
 	}
 
-	return applied + seeded, true, nil
+	return applied + seeded, nil
 }
 
 // RunSeeders inserts declarative rows from resource/database/seeders/*.json.
@@ -240,4 +238,27 @@ func sortedSQLFiles(dir, suffix string) ([]string, error) {
 
 func sortedJSONFiles(dir string) ([]string, error) {
 	return sortedSQLFiles(dir, ".json")
+}
+
+// splitSQL strips line comments and splits on semicolons so the MySQL driver
+// never depends on multiStatements=true in the DSN.
+func splitSQL(script string) []string {
+	lines := strings.Split(script, "\n")
+	cleaned := make([]string, 0, len(lines))
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "--") || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		cleaned = append(cleaned, line)
+	}
+
+	out := []string{}
+	for _, part := range strings.Split(strings.Join(cleaned, "\n"), ";") {
+		if statement := strings.TrimSpace(part); statement != "" {
+			out = append(out, statement)
+		}
+	}
+
+	return out
 }

@@ -91,18 +91,13 @@ func Install(ctx context.Context, p Paths, key, mode string, send Sender) error 
 		return sendError(send, report.Message, report)
 	}
 
-	// Versioned migrations + declarative seeders under resource/database,
-	// with a legacy install.sql fallback for packages without migrations.
+	// Versioned migrations + declarative seeders under resource/database.
 	if err := sendProgress(send, "执行迁移与种子", 50, nil); err != nil {
 		return err
 	}
 
-	if _, managed, err := RunMigrations(ctx, p, key); err != nil {
+	if _, err := RunMigrations(ctx, p, key); err != nil {
 		return sendError(send, err.Error(), nil)
-	} else if !managed {
-		if _, err := RunInstallSQL(ctx, p, key); err != nil {
-			return sendError(send, err.Error(), nil)
-		}
 	}
 
 	if err := sendProgress(send, "安装菜单", 60, nil); err != nil {
@@ -190,9 +185,6 @@ func Uninstall(ctx context.Context, p Paths, key string, send Sender) error {
 		}
 
 		if err := RollbackMigrations(ctx, p, key); err != nil {
-			return sendError(send, err.Error(), nil)
-		}
-		if err := RunUninstallSQL(ctx, p, key); err != nil {
 			return sendError(send, err.Error(), nil)
 		}
 	}

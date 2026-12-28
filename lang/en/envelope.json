@@ -219,8 +219,6 @@
     "执行迁移失败: %w": "Migration execution failed: %w",
     "回滚迁移 %s 失败: %w": "Rollback of migration %s failed: %w",
     "缺少回滚脚本 %s: %w": "Missing rollback script %s: %w",
-    "install.sql 执行失败: %w": "install.sql execution failed: %w",
-    "uninstall.sql 执行失败: %w": "uninstall.sql execution failed: %w",
     "种子 %s 格式错误: %w": "Invalid seed %s format: %w",
     "种子 %s 写入失败: %w": "Failed to write seed %s: %w",
     "菜单配置格式错误: %w": "Invalid menu config format: %w",

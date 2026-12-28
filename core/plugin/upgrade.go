@@ -40,12 +40,8 @@ func Upgrade(ctx context.Context, p Paths, key string, send Sender) error {
 	if err := sendProgress(send, "执行升级迁移与种子", 40, nil); err != nil {
 		return err
 	}
-	if _, managed, err := RunMigrations(ctx, p, key); err != nil {
+	if _, err := RunMigrations(ctx, p, key); err != nil {
 		return sendError(send, err.Error(), nil)
-	} else if !managed {
-		if _, err := RunInstallSQL(ctx, p, key); err != nil {
-			return sendError(send, err.Error(), nil)
-		}
 	}
 
 	if err := sendProgress(send, "刷新菜单与权限", 60, nil); err != nil {

@@ -171,22 +171,6 @@ func (p Paths) SeedersDir(key string) string {
 	return filepath.Join(p.DatabaseDir(key), "seeders")
 }
 
-func (p Paths) InstallSQLPath(key string) string {
-	return firstExisting(
-		filepath.Join(p.DatabaseDir(key), "install.sql"),
-		filepath.Join(p.legacyAppDir(key), "database", "install.sql"),
-		filepath.Join(p.pluginDir(key), "install.sql"),
-	)
-}
-
-func (p Paths) UninstallSQLPath(key string) string {
-	return firstExisting(
-		filepath.Join(p.DatabaseDir(key), "uninstall.sql"),
-		filepath.Join(p.legacyAppDir(key), "database", "uninstall.sql"),
-		filepath.Join(p.pluginDir(key), "uninstall.sql"),
-	)
-}
-
 func (p Paths) MenuPath(key string) string {
 	return firstExisting(
 		filepath.Join(p.DataDir(key), "menu", "admin.json"),

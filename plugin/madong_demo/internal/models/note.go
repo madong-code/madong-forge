@@ -1,7 +1,7 @@
 // Package models holds the demo plugin's persisted row shape (demo_notes).
 package models
 
-// Note is one row of demo_notes created by app/database/install.sql.
+// Note is one row of demo_notes created by resource/database/migrations/*.up.sql.
 type Note struct {
 	ID        int64  `db:"id" json:"id"`
 	Title     string `db:"title" json:"title"`

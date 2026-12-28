@@ -145,7 +145,13 @@ func TestDemoPluginOneStopFlow(t *testing.T) {
 		Title string `db:"title"`
 	}](ctx)
 	if err != nil || len(notes) != 1 || notes[0].Title != "欢迎使用 madong_demo" {
-		t.Fatalf("install.sql seed missing: %+v, err=%v", notes, err)
+		t.Fatalf("migration seed missing: %+v, err=%v", notes, err)
+	}
+	migrationRows, err := db.Select[struct {
+		Migration string `db:"migration"`
+	}](ctx, "SELECT migration FROM migrations WHERE migration LIKE ?", "plugin:"+key+":%")
+	if err != nil || len(migrationRows) != 1 || migrationRows[0].Migration != "plugin:"+key+":0000_01_01_000000_create_demo_notes" {
+		t.Fatalf("plugin migration record missing: %+v, err=%v", migrationRows, err)
 	}
 	pluginRow, err := db.Table("sys_plugin").WhereEq("key", key).First[struct {
 		ID          int64  `db:"id"`
@@ -190,7 +196,13 @@ func TestDemoPluginOneStopFlow(t *testing.T) {
 		t.Fatal("deployed template should be removed on uninstall")
 	}
 	if count := tableCount(t, ctx, "demo_notes"); count != 0 {
-		t.Fatalf("uninstall.sql should drop demo_notes, got count=%d", count)
+		t.Fatalf("down migration should drop demo_notes, got count=%d", count)
+	}
+	remaining, err := db.Select[struct {
+		Migration string `db:"migration"`
+	}](ctx, "SELECT migration FROM migrations WHERE migration LIKE ?", "plugin:"+key+":%")
+	if err != nil || len(remaining) != 0 {
+		t.Fatalf("plugin migration records should be removed on uninstall: %+v, err=%v", remaining, err)
 	}
 	if count := pluginMenuCount(t, ctx, key); count != 0 {
 		t.Fatalf("menus should be cleared on uninstall, got %d", count)
@@ -233,7 +245,7 @@ func tableCount(t *testing.T, ctx context.Context, table string) int {
 		ID int64 `db:"id"`
 	}](ctx)
 	if err != nil {
-		// Table may legitimately be dropped by uninstall.sql.
+		// Table may legitimately be dropped by the down migration.
 		return 0
 	}
 	return len(rows)

@@ -24,14 +24,13 @@ func writePluginFixture(t *testing.T, root, key, version string, modern bool) pl
 		t.Fatal(err)
 	}
 	pkg := filepath.Join(root, key)
-	var sqlDir, menuPath, adminTemplate, manifestPath string
+	sqlDir := filepath.Join(pkg, "resource", "database")
+	var menuPath, adminTemplate, manifestPath string
 	if modern {
-		sqlDir = filepath.Join(pkg, "resource", "database")
 		menuPath = filepath.Join(pkg, "resource", "data", "menu")
 		adminTemplate = filepath.Join(pkg, "resource", "template", "admin", "views", key)
 		manifestPath = filepath.Join(pkg, "config", "plugin.json")
 	} else {
-		sqlDir = pkg
 		menuPath = filepath.Join(pkg, "menu")
 		adminTemplate = filepath.Join(pkg, "admin", "views", key)
 		manifestPath = filepath.Join(pkg, "plugin.json")
@@ -49,13 +48,9 @@ func writePluginFixture(t *testing.T, root, key, version string, modern bool) pl
 		manifestPath:                              manifest,
 		filepath.Join(menuPath, "admin.json"):     "[]\n",
 		filepath.Join(adminTemplate, "index.vue"): "<template><div>" + key + " " + version + "</div></template>\n",
-	}
-	if modern {
-		files[filepath.Join(sqlDir, "migrations", "0000_01_01_000000_create_"+key+".up.sql")] = "-- version " + version + "\n"
-		files[filepath.Join(sqlDir, "migrations", "0000_01_01_000000_create_"+key+".down.sql")] = "-- rollback\n"
-		files[filepath.Join(sqlDir, "seeders", key+".json")] = "[]\n"
-	} else {
-		files[filepath.Join(sqlDir, "install.sql")] = "-- idempotent install\n"
+		filepath.Join(sqlDir, "migrations", "0000_01_01_000000_create_"+key+".up.sql"):   "-- version " + version + "\n",
+		filepath.Join(sqlDir, "migrations", "0000_01_01_000000_create_"+key+".down.sql"): "-- rollback\n",
+		filepath.Join(sqlDir, "seeders", key+".json"):                                    "[]\n",
 	}
 	for path, content := range files {
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
@@ -63,10 +58,7 @@ func writePluginFixture(t *testing.T, root, key, version string, modern bool) pl
 		}
 	}
 	p := plugin.ResolvePaths(base)
-	if !modern && p.InstallSQLPath(key) != filepath.Join(sqlDir, "install.sql") {
-		t.Fatalf("InstallSQLPath = %q", p.InstallSQLPath(key))
-	}
-	if modern && p.MigrationsDir(key) != filepath.Join(sqlDir, "migrations") {
+	if p.MigrationsDir(key) != filepath.Join(sqlDir, "migrations") {
 		t.Fatalf("MigrationsDir = %q", p.MigrationsDir(key))
 	}
 	if p.MenuPath(key) != filepath.Join(menuPath, "admin.json") {
@@ -167,7 +159,7 @@ func TestPluginLifecycleNewLayout(t *testing.T) {
 	}
 }
 
-func TestPluginLegacyLayoutFallback(t *testing.T) {
+func TestPluginLegacyLayout(t *testing.T) {
 	tmp := t.TempDir()
 	root := filepath.Join(tmp, "plugin")
 	runtime := filepath.Join(tmp, "runtime")
