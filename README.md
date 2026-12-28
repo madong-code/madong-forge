@@ -1,55 +1,54 @@
-# Madong Forge — Go Port of Madong Admin
+# Madong Forge — Madong Admin Go 版
 
-Go rewrite of the madong-admin PHP/Webman platform, built on the
-[laravel/go](https://github.com/laravel/go) skeleton (`0.x`) and
-`go.laravel.com v0.7.0`. Provides the `/adminapi/*` JSON API, `/install/*`
-wizard, `/upload/*` file access, `/admin/*` SPA static service for the Vue Vben
-Admin front end in `../template/admin` (`madong-single`), and an MCP server
-(`/mcp` Streamable HTTP + STDIO) built on `github.com/modelcontextprotocol/go-sdk/mcp`.
+[English](README.en.md) | 简体中文
 
-## Upstream & sync
+基于 [laravel/go](https://github.com/laravel/go) 骨架（`0.x`）与 `go.laravel.com v0.7.0`
+构建的 madong-admin PHP/Webman 平台 Go 重写版。提供 `/adminapi/*` JSON API、
+`/install/*` 安装向导、`/upload/*` 文件访问、`/admin/*` 前端 SPA 静态服务
+（配套 Vue Vben Admin 前端位于 `../template/admin`，即 `madong-single`），以及基于
+`github.com/modelcontextprotocol/go-sdk/mcp` 的 MCP 服务（`/mcp`，Streamable HTTP + STDIO）。
 
-`https://github.com/madong-code/madong-forge.git` is based on the `laravel/go`
-`0.x` branch (`upstream`). The Git history retains all upstream commits and
-contributor attribution, with the Madong Go port applied on top. Upstream tags
-are not mirrored (local clones can set `remote.upstream.tagOpt=--no-tags`).
+## 上游与同步
 
-Framework updates are tracked by the `go.laravel.com` version in `go.mod`,
-independently of the upstream skeleton; skeleton changes are reviewed from
-`upstream` and merged selectively:
+`https://github.com/madong-code/madong-forge.git` 基于 `laravel/go` 的 `0.x` 分支
+（`upstream`）。仓库 Git 历史完整保留了上游提交与贡献者信息，在此之上叠加 Madong Go 版改造。
+上游的 Tag 不做镜像（本地可设置 `remote.upstream.tagOpt=--no-tags` 避免拉取）。
+
+框架版本通过 `go.mod` 中的 `go.laravel.com` 独立跟踪，与上游骨架解耦；骨架本身的变更
+从 `upstream` 对照后按需合并：
 
 ```bash
 git fetch upstream
-git log --oneline main..upstream/0.x   # inspect upstream commits
-git merge upstream/0.x                 # optional; expect layout differences
+git log --oneline main..upstream/0.x   # 查看上游新增提交
+git merge upstream/0.x                 # 可选；目录结构已分化，需按需处理冲突
 go get go.laravel.com@latest
 go mod tidy
 go build ./... && go test ./...
 ```
 
-`origin` points to this repository; `upstream` is a read-only reference to the
-Laravel Go skeleton.
+`origin` 指向本仓库；`upstream` 仅作为 Laravel Go 骨架的只读参考。
 
-## Build & run
+## 构建与运行
 
 ```bash
 go build ./...
 bash scripts/cli.sh route:list
-bash scripts/cli.sh serve   # HTTP on :8500 (see .env DATABASE_URL / APP_URL)
+bash scripts/cli.sh serve   # HTTP :8500（数据库与地址见 .env 中的 DATABASE_URL / APP_URL）
 go test ./...
 ```
 
-`scripts/cli.sh` is the development command entrypoint: it auto-discovers plugin
-Go packages, then runs `go run . "$@"`, so no prebuilt `madong.exe` is required.
-`madong.exe` is produced only by `scripts/build-binary.sh` for release runs.
+`scripts/cli.sh` 是开发命令入口：自动发现插件 Go 包后执行 `go run . "$@"`，
+无需预先构建 `madong.exe`；`madong.exe` 仅由 `scripts/build-binary.sh` 在发布时生成。
 
-Requires Go 1.27+ with `go` on `PATH`; `scripts/cli.sh` detects the toolchain
-automatically. For a custom toolchain location, set `GOROOT` and `PATH` before
-raw `go` commands.
+需要 Go 1.27+ 且 `go` 在 `PATH` 中，`scripts/cli.sh` 会自动探测工具链；
+使用自定义工具链时，执行原生 `go` 命令前请设置 `GOROOT` 与 `PATH`。
 
-## Layout
+## 目录结构
 
-Application-grouped, four-layer architecture (single-tenant, no `apps/platform`). `bootstrap/app.go` installs `install`, `api` and `admin` as `laravel.Package`s; each app registers its own routes, views, translations, commands, jobs, listeners and services via `laravel.Registrar`, while framework migrations/seeders live in root `database/` (plugins keep theirs under `plugin/<key>/`):
+按应用分组的四层架构（单租户，无 `apps/platform`）。`bootstrap/app.go` 将
+`install`、`api`、`admin` 作为 `laravel.Package` 安装，每个应用通过
+`laravel.Registrar` 注册各自的路由、视图、翻译、命令、任务、监听器与服务；
+框架迁移与种子数据位于根目录 `database/`（插件自身的位于 `plugin/<key>/`）：
 
 ```text
 apps/
@@ -58,29 +57,38 @@ apps/
   api/        api.go, routes.go, dispatch.go, views/, lang/, handlers/web/, services/web/
   install/    install.go, routes.go, web.go, lang/,
               handlers/install/, services/install/
-  commands/   commands.go, schedule.go        # command-center facade + crontab scheduling
-              registry/                       # shared registry (CLI + in-process targets)
-              internal/cmdutil/               # group helpers
-              config/ install/ make/ metadata/  # PHP-style grouped commands, each init() self-registers
+  commands/   commands.go, schedule.go        # 命令中心门面 + crontab 调度
+              registry/                       # 共享注册表（CLI + 进程内目标）
+              internal/cmdutil/               # 分组辅助工具
+              config/ install/ make/ metadata/  # 仿 PHP app/command 分组，init() 自注册
               maintenance/ plugin/
   shared/     shared.go, current_user.go, static.go, lang/, models/, enum/, middleware/
-database/     factories/, migrations/, schema/, seeders/  (framework application)
+database/     factories/, migrations/, schema/, seeders/  （框架应用）
 ```
 
-1. Entry: `apps/<app>/routes.go`, `web.go`, generated `dispatch.go`, `apps/shared/middleware/`
-2. Presentation: `apps/<app>/handlers/<resource>/` — parameter parsing and `envelope` responses, zero `db.Table`
-3. Application/domain: `apps/<app>/services/<domain>/` — business logic and queries; CLI commands, jobs and listeners call into `services/` directly
-4. Data & infrastructure: `apps/shared/models/`, `apps/shared/enum/`, root `database/` (framework migrations/seeders/schema/factories), `core/`, `config/`, `lang/`
+1. 入口层：`apps/<app>/routes.go`、`web.go`、生成的 `dispatch.go`、`apps/shared/middleware/`
+2. 表现层：`apps/<app>/handlers/<resource>/` —— 参数解析与 `envelope` 响应，不直接调用 `db.Table`
+3. 应用/领域层：`apps/<app>/services/<domain>/` —— 业务逻辑与查询；CLI 命令、任务与监听器直接调用 `services/`
+4. 数据与基础设施层：`apps/shared/models/`、`apps/shared/enum/`、根目录 `database/`（迁移/种子/结构/工厂）、`core/`、`config/`、`lang/`
 
-The `/install` wizard serves the shared madong install frontend (`https://github.com/madong-code/install`) from `public/install` as a static SPA, with its JSON/SSE endpoints under `/adminapi/install/*`. Each app manages its own `lang/{zh_CN,en}` bundles; root `lang/` provides framework fallback strings.
+`/install` 向导从 `public/install` 以静态 SPA 方式提供共用安装前端
+（`https://github.com/madong-code/install`），其 JSON/SSE 接口位于 `/adminapi/install/*`。
+各应用自行维护 `lang/{zh_CN,en}` 语言包，根目录 `lang/` 提供框架兜底文案。
 
-No `dao/` or `schema/` layer exists. `core/mcp/` owns the MCP protocol core and compile-time tool registry (no `apps/` dependency); `apps/admin/mcp/` registers the 6 built-in tools and the HTTP/STDIO transports, `apps/admin/services/mcp/` holds the constrained `db_query` service, and plugins register tools from `plugin/<key>/internal/mcp/` via `coremcp.Register` in `init()`. Configuration lives in `config/mcp.json` with `config.local.json` and `MADONG_MCP_*` overrides; see `../manual/guide/backend/mcp/`.
+项目没有 `dao/` 或 `schema/` 层。`core/mcp/` 负责 MCP 协议核心与编译期工具注册表
+（不依赖 `apps/`）；`apps/admin/mcp/` 注册 6 个内置工具及 HTTP/STDIO 传输，
+`apps/admin/services/mcp/` 实现受限的 `db_query` 服务，插件可通过 `init()` 中的
+`coremcp.Register` 从 `plugin/<key>/internal/mcp/` 注册工具。配置位于 `config/mcp.json`，
+支持 `config.local.json` 与 `MADONG_MCP_*` 环境变量覆盖；详见 `../manual/guide/backend/mcp/`。
 
-Plugins keep Go code under `plugin/<key>/internal/` (`handlers/{admin,api}/`, `services/`, `models/`, `middleware/`, `routes/`, `commands/`, `enum/`, `lang/`, `mcp/`) beside `config/` and `resource/`; Go's `internal` rule blocks sibling plugins and the host from importing plugin internals, so cross-plugin interaction goes through `core/plugin` registrations or shared tables. Writable runtime state lives in `storage/plugin/`.
+插件 Go 代码放在 `plugin/<key>/internal/`（`handlers/{admin,api}/`、`services/`、`models/`、
+`middleware/`、`routes/`、`commands/`、`enum/`、`lang/`、`mcp/`），与 `config/`、`resource/` 同级；
+Go 的 `internal` 规则阻止宿主与其他插件导入插件内部包，跨插件交互需通过 `core/plugin` 注册或共享数据表。
+可写运行时状态位于 `storage/plugin/`。
 
-## Commands
+## 命令
 
-Development commands run straight from source without a prebuilt `madong.exe`:
+开发命令直接从源码运行，无需预构建 `madong.exe`：
 
 ```bash
 bash scripts/cli.sh list
@@ -92,68 +100,60 @@ bash scripts/cli.sh madong-mcp:call tool_catalog '{"keyword":"demo"}'
 bash scripts/cli.sh serve --port 8500
 ```
 
-Framework commands are grouped like PHP `app/command` (`config`, `make`, `metadata`,
-`maintenance`, `plugin`) under `apps/commands/<group>/`; each group registers into
-`apps/commands/registry` from `init()`, and the root `apps/commands` package is a
-facade that blank-imports every group. Application modules register via
-`commands.Register`, compiled-in plugins via `core/plugin.RegisterCommands` →
-`commands.RegisterPlugin`. Both CLI commands and whitelisted crontab in-process
-targets share one registry; shell strings are never executed. The terminal HTTP
-catalog (`/adminapi/terminal/*`, 4 groups / 13 fixed keys) lives separately in
-`apps/admin/handlers/devtools/terminal` and `apps/admin/services/devtools/terminal`.
+框架命令仿 PHP `app/command` 分组（`config`、`make`、`metadata`、`maintenance`、`plugin`）
+放在 `apps/commands/<group>/`；每组在 `init()` 中注册到 `apps/commands/registry`，
+根 `apps/commands` 包作为门面空导入所有分组。应用模块通过 `commands.Register` 注册，
+内置插件通过 `core/plugin.RegisterCommands` → `commands.RegisterPlugin` 注册。
+CLI 命令与 crontab 白名单进程内目标共用同一注册表，绝不执行 shell 字符串。
+终端 HTTP 命令目录（`/adminapi/terminal/*`，4 组 / 13 个固定 key）独立位于
+`apps/admin/handlers/devtools/terminal` 与 `apps/admin/services/devtools/terminal`。
 
-`madong.exe` is the release binary produced by `bash scripts/build-binary.sh`
-(`go build -o madong.exe .`); the binary name has nothing to do with the Go
-`module` name.
+`madong.exe` 是 `bash scripts/build-binary.sh` 生成的发布二进制
+（等价于 `go build -o madong.exe .`），其名称与 Go `module` 名无关。
 
-If you only downloaded the backend source without `../template/admin` or
-`../template/web`, fetch the shared frontend templates with the Go port of
-PHP `madong-download:template`:
+若只下载了后端源码而没有 `../template/admin` 或 `../template/web`，可使用 PHP
+`madong-download:template` 的 Go 实现拉取共用前端模板：
 
 ```bash
 bash scripts/cli.sh madong-download:template              # admin + web
 bash scripts/cli.sh madong-download:template --mirror=gitee --method=zip --force
 ```
 
-Mirrors, repositories and template paths live in `config/install.json`
-(overridable via `config.local.json` or `MADONG_INSTALL_*` env vars); see
-`../manual/guide/install/source.md` for details, variants, patches and flags.
+镜像、仓库与模板路径配置在 `config/install.json`
+（可通过 `config.local.json` 或 `MADONG_INSTALL_*` 环境变量覆盖）；
+变体、补丁与参数详见 `../manual/guide/install/source.md`。
 
-## Plugin management
+## 插件管理
 
-Plugin source, package lifecycle and batch actions live in `core/plugin/` with
-HTTP handlers in `apps/admin/handlers/plugin/` and CLI commands in
-`apps/commands/plugin/`:
+插件源码、包生命周期与批量操作位于 `core/plugin/`，HTTP 接口在 `apps/admin/handlers/plugin/`，
+CLI 命令在 `apps/commands/plugin/`：
 
-| Action | Admin API | CLI |
+| 操作 | Admin API | CLI |
 | --- | --- | --- |
 | 同步源 | `POST /adminapi/plugin/sync` | `madong-plugin:sync` |
-| 单插件安装 / 卸载 | `GET /adminapi/plugin/{key}/install?source=local\|remote`, `GET /adminapi/plugin/{key}/uninstall` (SSE) | `madong-plugin:install`, `madong-plugin:uninstall` |
-| 批量安装 / 卸载 | `POST /adminapi/plugin/batch-install`, `POST /adminapi/plugin/batch-uninstall` (SSE, `keys` 或 `ids`) | `madong-plugin:batch-install`, `madong-plugin:batch-uninstall` |
-| 导出单插件 zip | `GET /adminapi/plugin/{key}/export` | `madong-plugin:export KEY [--out]` |
+| 单插件安装 / 卸载 | `GET /adminapi/plugin/{key}/install?source=local\|remote`、`GET /adminapi/plugin/{key}/uninstall`（SSE） | `madong-plugin:install`、`madong-plugin:uninstall` |
+| 批量安装 / 卸载 | `POST /adminapi/plugin/batch-install`、`POST /adminapi/plugin/batch-uninstall`（SSE，`keys` 或 `ids`） | `madong-plugin:batch-install`、`madong-plugin:batch-uninstall` |
+| 导出单个插件 zip | `GET /adminapi/plugin/{key}/export` | `madong-plugin:export KEY [--out]` |
 | 全选/多选打包 zip | `POST /adminapi/plugin/develop/batch-build` 或 `POST /adminapi/plugin/batch-build` | `madong-plugin:batch-build [--keys\|--all]` |
 | 下载批量包 | `GET /adminapi/plugin/batch-download?file=batch_*.zip` | — |
 
-Zip artifacts and release descriptors are written under `storage/plugin/`
-(`<key>.zip`, `<key>.release.json`, `batch_<timestamp>.zip`), always honoring the
-plugin's `.gitignore` list (`config/installed.json` excluded). Both batch SSE
-pipelines emit `progress` for each plugin and one final `completed` event so the
-shared frontend does not terminate early. `GET /adminapi/plugin/{key}/check-environment`
-is supported in addition to `GET /adminapi/plugin/check-environment?code=...`.
+Zip 产物与发布描述文件写入 `storage/plugin/`（`<key>.zip`、`<key>.release.json`、
+`batch_<timestamp>.zip`），始终遵循插件的 `.gitignore` 列表（排除 `config/installed.json`）。
+两条批量 SSE 流程都会为每个插件发送 `progress` 事件，并在最后发送一个 `completed` 事件，
+避免共用前端提前终止。`GET /adminapi/plugin/{key}/check-environment` 与
+`GET /adminapi/plugin/check-environment?code=...` 均受支持。
 
-## Contract
+## 接口约定
 
-Success envelope: HTTP 200 `{"code":0,"msg":"...","data":...}`; failure `code:-1`
-(or 401/403 for auth failures). Paginated data: `{"items":[...],"total":n,"page":n,"limit":n}`.
-Snowflake IDs >15 digits serialize as strings. Authenticated requests carry
-`Authorization: Bearer <jwt>`; SSE streams pass `?token=Bearer%20...`.
+成功响应：HTTP 200 `{"code":0,"msg":"...","data":...}`；失败 `code:-1`
+（鉴权失败返回 401/403）。分页数据：`{"items":[...],"total":n,"page":n,"limit":n}`。
+超过 15 位的雪花 ID 序列化为字符串。鉴权请求携带 `Authorization: Bearer <jwt>`；
+SSE 流通过 `?token=Bearer%20...` 传递令牌。
 
-MCP: `POST/GET/DELETE /mcp` (Streamable HTTP) and `madong-mcp:serve` (STDIO) expose
-the 6 built-in tools plus plugin-registered tools. Authenticate with
-`X-Mcp-Api-Key` (dev default `dev-editor-key-local`) or `Authorization: Bearer <jwt>`;
-tool visibility follows the `mcp:*` permission codes. Details in
-`../manual/guide/backend/mcp/`.
+MCP：`POST/GET/DELETE /mcp`（Streamable HTTP）与 `madong-mcp:serve`（STDIO）提供
+6 个内置工具及插件注册工具。使用 `X-Mcp-Api-Key`（开发默认值 `dev-editor-key-local`）
+或 `Authorization: Bearer <jwt>` 鉴权；工具可见性遵循 `mcp:*` 权限码。
+详见 `../manual/guide/backend/mcp/`。
 
-Frontend development: `cd ../template/admin && pnpm dev` (`VITE_NITRO_MOCK=false`
-already points `/adminapi` at `127.0.0.1:8500`). Production bundle in
-`../template/admin/dist` is served from `/admin`.
+前端开发：`cd ../template/admin && pnpm dev`（`VITE_NITRO_MOCK=false` 已将 `/adminapi`
+指向 `127.0.0.1:8500`）。`../template/admin/dist` 的生产构建产物由 `/admin` 提供服务。
