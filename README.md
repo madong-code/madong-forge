@@ -1,9 +1,34 @@
-# Madong Admin — Go Port
+# Madong Forge — Go Port of Madong Admin
 
-Go rewrite of the madong-admin PHP/Webman platform. Provides the `/adminapi/*`
-JSON API, `/install/*` wizard, `/upload/*` file access, `/admin/*` SPA static
-service for the Vue Vben Admin front end in `../template/admin`, and an MCP
-server (`/mcp` Streamable HTTP + STDIO) built on `github.com/modelcontextprotocol/go-sdk/mcp`.
+Go rewrite of the madong-admin PHP/Webman platform, built on the
+[laravel/go](https://github.com/laravel/go) skeleton (`0.x`) and
+`go.laravel.com v0.7.0`. Provides the `/adminapi/*` JSON API, `/install/*`
+wizard, `/upload/*` file access, `/admin/*` SPA static service for the Vue Vben
+Admin front end in `../template/admin` (`madong-single`), and an MCP server
+(`/mcp` Streamable HTTP + STDIO) built on `github.com/modelcontextprotocol/go-sdk/mcp`.
+
+## Upstream & sync
+
+`https://github.com/madong-code/madong-forge.git` is based on the `laravel/go`
+`0.x` branch (`upstream`). The Git history retains all upstream commits and
+contributor attribution, with the Madong Go port applied on top. Upstream tags
+are not mirrored (local clones can set `remote.upstream.tagOpt=--no-tags`).
+
+Framework updates are tracked by the `go.laravel.com` version in `go.mod`,
+independently of the upstream skeleton; skeleton changes are reviewed from
+`upstream` and merged selectively:
+
+```bash
+git fetch upstream
+git log --oneline main..upstream/0.x   # inspect upstream commits
+git merge upstream/0.x                 # optional; expect layout differences
+go get go.laravel.com@latest
+go mod tidy
+go build ./... && go test ./...
+```
+
+`origin` points to this repository; `upstream` is a read-only reference to the
+Laravel Go skeleton.
 
 ## Build & run
 
@@ -18,9 +43,9 @@ go test ./...
 Go packages, then runs `go run . "$@"`, so no prebuilt `madong.exe` is required.
 `madong.exe` is produced only by `scripts/build-binary.sh` for release runs.
 
-On this machine the Go toolchain lives at `D:\Work\go\.tools\go\bin`; `scripts/cli.sh`
-detects it automatically. For raw `go` commands, prefix with
-`GOROOT=/d/Work/go/.tools/go PATH=/d/Work/go/.tools/go/bin:$PATH`.
+Requires Go 1.27+ with `go` on `PATH`; `scripts/cli.sh` detects the toolchain
+automatically. For a custom toolchain location, set `GOROOT` and `PATH` before
+raw `go` commands.
 
 ## Layout
 
@@ -49,7 +74,7 @@ database/     factories/, migrations/, schema/, seeders/  (framework application
 
 The `/install` wizard serves the shared madong install frontend (`https://github.com/madong-code/install`) from `public/install` as a static SPA, with its JSON/SSE endpoints under `/adminapi/install/*`. Each app manages its own `lang/{zh_CN,en}` bundles; root `lang/` provides framework fallback strings.
 
-No `dao/` or `schema/` layer exists. `core/mcp/` owns the MCP protocol core and compile-time tool registry (no `apps/` dependency); `apps/admin/mcp/` registers the 6 built-in tools and the HTTP/STDIO transports, `apps/admin/services/mcp/` holds the constrained `db_query` service, and plugins register tools from `plugin/<key>/internal/mcp/` via `coremcp.Register` in `init()`. Configuration lives in `config/mcp.json` with `config.local.json` and `MADONG_MCP_*` overrides; see `manual/guide/backend/mcp/`.
+No `dao/` or `schema/` layer exists. `core/mcp/` owns the MCP protocol core and compile-time tool registry (no `apps/` dependency); `apps/admin/mcp/` registers the 6 built-in tools and the HTTP/STDIO transports, `apps/admin/services/mcp/` holds the constrained `db_query` service, and plugins register tools from `plugin/<key>/internal/mcp/` via `coremcp.Register` in `init()`. Configuration lives in `config/mcp.json` with `config.local.json` and `MADONG_MCP_*` overrides; see `../manual/guide/backend/mcp/`.
 
 Plugins keep Go code under `plugin/<key>/internal/` (`handlers/{admin,api}/`, `services/`, `models/`, `middleware/`, `routes/`, `commands/`, `enum/`, `lang/`, `mcp/`) beside `config/` and `resource/`; Go's `internal` rule blocks sibling plugins and the host from importing plugin internals, so cross-plugin interaction goes through `core/plugin` registrations or shared tables. Writable runtime state lives in `storage/plugin/`.
 
@@ -90,9 +115,9 @@ bash scripts/cli.sh madong-download:template              # admin + web
 bash scripts/cli.sh madong-download:template --mirror=gitee --method=zip --force
 ```
 
-Mirrors, repositories and template paths live in `backend/config/install.json`
+Mirrors, repositories and template paths live in `config/install.json`
 (overridable via `config.local.json` or `MADONG_INSTALL_*` env vars); see
-`manual/guide/install/source.md` for details, variants, patches and flags.
+`../manual/guide/install/source.md` for details, variants, patches and flags.
 
 ## Plugin management
 
@@ -127,7 +152,7 @@ MCP: `POST/GET/DELETE /mcp` (Streamable HTTP) and `madong-mcp:serve` (STDIO) exp
 the 6 built-in tools plus plugin-registered tools. Authenticate with
 `X-Mcp-Api-Key` (dev default `dev-editor-key-local`) or `Authorization: Bearer <jwt>`;
 tool visibility follows the `mcp:*` permission codes. Details in
-`manual/guide/backend/mcp/`.
+`../manual/guide/backend/mcp/`.
 
 Frontend development: `cd ../template/admin && pnpm dev` (`VITE_NITRO_MOCK=false`
 already points `/adminapi` at `127.0.0.1:8500`). Production bundle in
