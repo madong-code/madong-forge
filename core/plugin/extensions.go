@@ -55,9 +55,9 @@ type TranslationRegistration struct {
 }
 
 // MigrationRegistration is a compile-time plugin database migration. Name is
-// the versioned migration base (without .up.sql), recorded in the framework
-// migrations table as "plugin:<PluginKey>:<Name>". Up/Down mirror db.Migration
-// and schema.Blueprint functions used by database/migrations.
+// the versioned migration base (without .go or legacy .up.sql suffix), recorded
+// in the framework migrations table as "plugin:<PluginKey>:<Name>". Up/Down
+// mirror db.Migration and schema.Blueprint functions used by database/migrations.
 type MigrationRegistration struct {
 	PluginKey string
 	Name      string
