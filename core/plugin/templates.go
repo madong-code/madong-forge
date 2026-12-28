@@ -8,11 +8,13 @@ import (
 	"time"
 )
 
-// Template deployment mirrors the PHP TemplateTrait: the package's admin/
-// and web/ trees land under the frontend projects (template/admin/src/plugin/
-// {key}, template/web/app/plugin/{key}). A pre-existing target directory is
-// quarantined into runtime trash first; after copying, the target file count
-// must reach the source count or templates_pending flags the half-written
+// Template deployment mirrors the PHP TemplateTrait: the package's admin/,
+// web/ and any extra client endpoint trees (cms/h5/uniapp/...) land under
+// their frontend projects (template/admin/src/plugin/{key},
+// template/web/app/plugin/{key}, template/{endpoint}/src/plugin/{key} by
+// default, or manifest.template[endpoint]). A pre-existing target directory
+// is quarantined into runtime trash first; after copying, the target file
+// count must reach the source count or templates_pending flags the half-written
 // state for the next install pass to redeploy (the self-heal path).
 
 // TemplateResult reports one endpoint's deployment outcome.
@@ -36,31 +38,24 @@ func CopyTemplates(p Paths, key string) ([]TemplateResult, error) {
 	results := []TemplateResult{}
 
 	manifest, _ := LoadManifest(p, key)
-	plan := []struct {
-		endpoint string
-		source   string
-		target   string
-	}{
-		{"admin", p.TemplateSourceDir(key, "admin", manifest), p.TemplateTargetDir(key, "admin", manifest)},
-		{"web", p.TemplateSourceDir(key, "web", manifest), p.TemplateTargetDir(key, "web", manifest)},
-	}
-
-	for _, item := range plan {
-		if !dirExists(item.source) {
+	for _, endpoint := range p.TemplateEndpoints(key, manifest) {
+		source := p.TemplateSourceDir(key, endpoint, manifest)
+		if !dirExists(source) {
 			continue
 		}
+		target := p.TemplateTargetDir(key, endpoint, manifest)
 
-		if err := quarantine(p, item.target, item.endpoint, key); err != nil {
+		if err := quarantine(p, target, endpoint, key); err != nil {
 			return results, err
 		}
 
-		if err := copyDir(item.source, item.target); err != nil {
-			return results, fmt.Errorf("模板落盘失败 [%s]: %w", item.endpoint, err)
+		if err := copyDir(source, target); err != nil {
+			return results, fmt.Errorf("模板落盘失败 [%s]: %w", endpoint, err)
 		}
 
-		result := TemplateResult{Endpoint: item.endpoint, Target: item.target, Copied: true}
-		sourceCount, _ := countFiles(item.source)
-		targetCount, _ := countFiles(item.target)
+		result := TemplateResult{Endpoint: endpoint, Target: target, Copied: true}
+		sourceCount, _ := countFiles(source)
+		targetCount, _ := countFiles(target)
 		if targetCount < sourceCount {
 			result.Pending = true
 		}
@@ -79,7 +74,7 @@ func DeleteTemplates(p Paths, key string) error {
 	}
 
 	manifest, _ := LoadManifest(p, key)
-	for _, endpoint := range []string{"admin", "web"} {
+	for _, endpoint := range p.TemplateEndpoints(key, manifest) {
 		target := p.TemplateTargetDir(key, endpoint, manifest)
 		if dirExists(target) {
 			if err := os.RemoveAll(target); err != nil {

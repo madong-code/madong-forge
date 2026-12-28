@@ -35,6 +35,7 @@ import (
 	"madong/config"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -206,15 +207,18 @@ func (p Paths) TemplateSourceDir(key, endpoint string, m *Manifest) string {
 	)
 }
 
-// TemplateTargetDir resolves the deployment base for one endpoint. Manifest
-// overrides take precedence over config/app.json's plugin.*_template defaults;
-// the plugin key directory is always appended to the base.
+// TemplateTargetDir resolves the deployment base for one endpoint. Deployment
+// overrides (config.local.json / MADONG_PLUGIN_*_TEMPLATE) take precedence for
+// admin/web, followed by manifest.template[endpoint], then the config/app.json
+// defaults. Extra client endpoints (cms/h5/uniapp/...) default to
+// "template/{endpoint}/src/plugin" (the PHP Install.php resolveExtraTarget
+// convention); the plugin key directory is always appended to the base.
 func (p Paths) TemplateTargetDir(key, endpoint string, m *Manifest) string {
 	cfg := config.Get().Plugin
 	if endpoint == "web" && cfg.WebTemplateOverride {
 		return p.WebTemplateDir(key)
 	}
-	if endpoint != "web" && cfg.AdminTemplateOverride {
+	if endpoint == "admin" && cfg.AdminTemplateOverride {
 		return p.AdminTemplateDir(key)
 	}
 	if m != nil {
@@ -222,10 +226,64 @@ func (p Paths) TemplateTargetDir(key, endpoint string, m *Manifest) string {
 			return filepath.Join(anchored(p.Project, override), key)
 		}
 	}
-	if endpoint == "web" {
+	switch endpoint {
+	case "web":
 		return p.WebTemplateDir(key)
+	case "admin":
+		return p.AdminTemplateDir(key)
+	default:
+		return filepath.Join(anchored(p.Project, filepath.Join("template", endpoint, "src", "plugin")), key)
 	}
-	return p.AdminTemplateDir(key)
+}
+
+// TemplateEndpoints lists every frontend endpoint to deploy for one plugin:
+// the built-in admin/web endpoints plus extra client endpoints declared in
+// manifest.template or present as resource/template/<endpoint> directories.
+// Extra endpoints are sorted for deterministic install/cleanup order.
+func (p Paths) TemplateEndpoints(key string, m *Manifest) []string {
+	endpoints := []string{"admin", "web"}
+	seen := map[string]bool{"admin": true, "web": true}
+	add := func(name string) {
+		if validEndpointName(name) && !seen[name] {
+			seen[name] = true
+			endpoints = append(endpoints, name)
+		}
+	}
+	if m != nil {
+		for name := range m.Template {
+			add(strings.TrimSpace(name))
+		}
+	}
+
+	root := filepath.Join(p.pluginDir(key), "resource", "template")
+	if m != nil && strings.TrimSpace(m.Resource.Template) != "" {
+		root = filepath.Join(p.pluginDir(key), filepath.FromSlash(strings.Trim(m.Resource.Template, "/")))
+	}
+	if entries, err := os.ReadDir(root); err == nil {
+		for _, entry := range entries {
+			if entry.IsDir() {
+				add(entry.Name())
+			}
+		}
+	}
+
+	sort.Strings(endpoints[2:])
+	return endpoints
+}
+
+// validEndpointName keeps manifest/FS endpoint names from escaping the project
+// template tree via path separators or ".." segments.
+func validEndpointName(name string) bool {
+	if name == "" || name == "." || name == ".." {
+		return false
+	}
+	for _, r := range name {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 // RuntimeDir is the writable plugin install workspace under storage/plugin.

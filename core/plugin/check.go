@@ -36,6 +36,8 @@ func CheckInstall(ctx context.Context, p Paths, key string) CheckReport {
 		report.Checks = append(report.Checks, check)
 	}
 
+	manifest, manifestErr := LoadManifest(p, key)
+
 	failures := 0
 	fail := func(check Check) Check {
 		check.Status = "error"
@@ -98,15 +100,12 @@ func CheckInstall(ctx context.Context, p Paths, key string) CheckReport {
 		}
 		add(check)
 	} else {
-		adminTarget := filepath.Join(p.Project, "template", "admin", "src", "plugin")
-		webTarget := filepath.Join(p.Project, "template", "web", "app", "plugin")
-		for _, target := range []struct{ name, path string }{
-			{"Admin 插件目录", adminTarget},
-			{"Web 插件目录", webTarget},
-		} {
-			_ = os.MkdirAll(target.path, 0o755)
-			check := Check{Name: "权限:" + target.name, Path: target.path, Type: "writable", Status: "success"}
-			if !isWritableDir(target.path) {
+		for _, endpoint := range p.TemplateEndpoints(key, manifest) {
+			base := filepath.Dir(p.TemplateTargetDir(key, endpoint, manifest))
+			name := strings.ToUpper(endpoint[:1]) + endpoint[1:] + " 插件目录"
+			_ = os.MkdirAll(base, 0o755)
+			check := Check{Name: "权限:" + name, Path: base, Type: "writable", Status: "success"}
+			if !isWritableDir(base) {
 				check = fail(check)
 				check.Message = "目录不可写"
 			}
@@ -117,10 +116,9 @@ func CheckInstall(ctx context.Context, p Paths, key string) CheckReport {
 
 	// 3. The manifest itself.
 	manifestCheck := Check{Name: "插件信息", Path: p.ManifestPath(key), Type: "exists", Status: "success"}
-	manifest, err := LoadManifest(p, key)
-	if err != nil {
+	if manifestErr != nil {
 		manifestCheck = fail(manifestCheck)
-		manifestCheck.Message = err.Error()
+		manifestCheck.Message = manifestErr.Error()
 	}
 	add(manifestCheck)
 
