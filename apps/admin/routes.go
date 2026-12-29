@@ -7,6 +7,7 @@ import (
 	"madong/apps/admin/handlers/admin"
 	"madong/apps/admin/handlers/auth"
 	appconfig "madong/apps/admin/handlers/config"
+	msgmessage "madong/apps/admin/handlers/content/message"
 	"madong/apps/admin/handlers/dept"
 	terminal "madong/apps/admin/handlers/devtools/terminal"
 	"madong/apps/admin/handlers/dict"
@@ -60,6 +61,11 @@ func API(route *routing.Router, cfg *config.Config) {
 	// #[AllowAnonymous] attribute: the caller presents the refresh token
 	// itself (header, query, or body), never an access token.
 	route.Match([]string{"GET", "POST"}, "/system/auth/refresh-token", sysauth.RefreshToken)
+
+	// Private-channel auth for the in-process Pusher-compatible WebSocket
+	// (/app/{app_key}). push-vue.js posts urlencoded channel_name/socket_id
+	// without an Authorization header, so it sits outside the JWT group.
+	route.Post("/plugin/webman/push/auth", msgmessage.PushAuth)
 
 	// --- /auth/profile/* : personal center, token required ---
 	// Router.Middleware derives a scoped router (the framework API returns

@@ -70,6 +70,10 @@ type DefinitionRow struct {
 	Enabled     int64   `db:"enabled" json:"enabled"`
 	CreatedAt   *int64  `db:"created_at" json:"created_at"`
 	UpdatedAt   *int64  `db:"updated_at" json:"updated_at"`
+
+	// Front-end compatibility appends (db:"-" keeps them out of SELECTs).
+	IsEnabled    int64  `db:"-" json:"is_enabled"`
+	CategoryName string `db:"-" json:"category_name"`
 }
 
 type DefinitionTemplateRow struct {
@@ -217,6 +221,11 @@ func InsertDefinition(ctx context.Context, values db.Values) error {
 	return db.Table(TableMessageDefinition).Insert(ctx, values)
 }
 
+// UpdateDefinition updates one sys_message_definition row by id.
+func UpdateDefinition(ctx context.Context, id int64, values db.Values) (int64, error) {
+	return db.Table(TableMessageDefinition).WhereEq("id", id).Update(ctx, values)
+}
+
 func DeleteDefinition(ctx context.Context, id int64) (int64, error) {
 	return db.Table(TableMessageDefinition).WhereEq("id", id).Delete(ctx)
 }
@@ -291,6 +300,168 @@ func ListRegisteredTemplates(ctx context.Context) ([]TemplateRow, error) {
 		}).
 		OrderBy("source").OrderBy("type").OrderBy("id").
 		Get[TemplateRow](ctx)
+}
+
+// FindEnabledDefinitionByKey returns the enabled message definition with key,
+// or nil when none exists.
+func FindEnabledDefinitionByKey(ctx context.Context, key string) (*DefinitionRow, error) {
+	row, err := db.Table(TableMessageDefinition).
+		WhereEq("key", key).WhereEq("enabled", 1).
+		OrderBy("id").First[DefinitionRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &row, nil
+}
+
+// FindDefinitionByCategoryAndKey returns the definition key within a category
+// regardless of its enabled flag, or nil when none exists.
+func FindDefinitionByCategoryAndKey(ctx context.Context, categoryID int64, key string) (*DefinitionRow, error) {
+	row, err := db.Table(TableMessageDefinition).
+		WhereEq("category_id", categoryID).WhereEq("key", key).
+		OrderBy("id").First[DefinitionRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &row, nil
+}
+
+// FindCategoryByKey returns the message category with key, or nil.
+func FindCategoryByKey(ctx context.Context, key string) (*CategoryRow, error) {
+	row, err := db.Table(TableMessageCategory).
+		WhereEq("key", key).OrderBy("id").First[CategoryRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &row, nil
+}
+
+// FindCategoryByName resolves a category by its display name (the shared
+// front-end form takes a free-text category_id, so key/name fallbacks keep
+// that input usable).
+func FindCategoryByName(ctx context.Context, name string) (*CategoryRow, error) {
+	row, err := db.Table(TableMessageCategory).
+		WhereEq("name", name).OrderBy("id").First[CategoryRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &row, nil
+}
+
+// ListEnabledTemplatesByType returns enabled templates of one channel in id
+// order.
+func ListEnabledTemplatesByType(ctx context.Context, templateType string) ([]TemplateRow, error) {
+	return db.Table(TableMessageTemplate).
+		WhereEq("type", templateType).WhereEq("enabled", 1).
+		OrderBy("id").Get[TemplateRow](ctx)
+}
+
+// ListEnabledTemplatesByTypeKey returns enabled templates of one channel,
+// optionally narrowed to one key (all keys when key is empty).
+func ListEnabledTemplatesByTypeKey(ctx context.Context, templateType, key string) ([]TemplateRow, error) {
+	q := db.Table(TableMessageTemplate).
+		WhereEq("type", templateType).WhereEq("enabled", 1)
+	if key != "" {
+		q = q.WhereEq("key", key)
+	}
+	return q.OrderBy("id").Get[TemplateRow](ctx)
+}
+
+// FindEnabledTemplateByTypeKey returns one enabled template of a channel by
+// key, or nil when none exists.
+func FindEnabledTemplateByTypeKey(ctx context.Context, templateType, key string) (*TemplateRow, error) {
+	row, err := db.Table(TableMessageTemplate).
+		WhereEq("type", templateType).WhereEq("enabled", 1).WhereEq("key", key).
+		OrderBy("id").First[TemplateRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &row, nil
+}
+
+// FindFirstSystemTemplate returns the first enabled template of a channel
+// flagged as system (is_system=1 or source=system) in id order, or nil.
+func FindFirstSystemTemplate(ctx context.Context, templateType string) (*TemplateRow, error) {
+	row, err := db.Table(TableMessageTemplate).
+		WhereEq("type", templateType).WhereEq("enabled", 1).
+		WhereGroup(func(q *db.Query) *db.Query {
+			return q.WhereEq("is_system", 1).OrWhereEq("source", "system")
+		}).
+		OrderBy("id").First[TemplateRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &row, nil
+}
+
+// ListEnabledTemplatesByDefinitionType returns enabled templates of one
+// channel linked to a definition through sys_message_definition_template.
+func ListEnabledTemplatesByDefinitionType(ctx context.Context, definitionID int64, templateType string) ([]TemplateRow, error) {
+	return db.Table(TableMessageTemplate+" AS t").
+		Join(TableMessageDefinitionTemplate+" AS rel", "t.id", "=", "rel.template_id").
+		WhereEq("rel.definition_id", definitionID).
+		WhereEq("t.type", templateType).
+		WhereEq("t.enabled", 1).
+		Select("t.*").
+		OrderBy("t.id").
+		Get[TemplateRow](ctx)
+}
+
+// ListEnabledTemplatesByDefinitionPreferred returns the enabled templates linked
+// to a definition ordered by the PHP FIELD(type, system, email, sms, webhook)
+// preference so the first row is the fallback content template.
+func ListEnabledTemplatesByDefinitionPreferred(ctx context.Context, definitionID int64) ([]TemplateRow, error) {
+	return db.Table(TableMessageTemplate+" AS t").
+		Join(TableMessageDefinitionTemplate+" AS rel", "t.id", "=", "rel.template_id").
+		WhereEq("rel.definition_id", definitionID).
+		WhereEq("t.enabled", 1).
+		Select("t.*").
+		OrderByRaw("FIELD(t.type, 'system', 'email', 'sms', 'webhook')").
+		OrderBy("t.id").
+		Get[TemplateRow](ctx)
+}
+
+// FindPreferredTemplateForDefinition returns the definition's enabled template
+// whose type ranks first in FIELD(type, system, email, sms, webhook), or nil.
+func FindPreferredTemplateForDefinition(ctx context.Context, definitionID int64) (*TemplateRow, error) {
+	row, err := db.Table(TableMessageTemplate+" AS t").
+		Join(TableMessageDefinitionTemplate+" AS rel", "t.id", "=", "rel.template_id").
+		WhereEq("rel.definition_id", definitionID).
+		WhereEq("t.enabled", 1).
+		Select("t.*").
+		OrderByRaw("FIELD(t.type, 'system', 'email', 'sms', 'webhook')").
+		OrderBy("t.id").
+		First[TemplateRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &row, nil
+}
+
+// InsertMessage inserts one sys_message row.
+func InsertMessage(ctx context.Context, values db.Values) error {
+	return db.Table(TableMessage).Insert(ctx, values)
 }
 
 func FindTemplateForPreview(ctx context.Context, key, channel, source string) (*TemplateRow, error) {

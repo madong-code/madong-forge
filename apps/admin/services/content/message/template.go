@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"go.laravel.com/db"
+	"madong/apps/admin/services/communication"
 	"madong/apps/admin/services/content"
 	svccontent "madong/apps/admin/services/content"
 	"madong/core/crud"
@@ -238,13 +239,46 @@ func TemplateDelete(ctx context.Context, ids []int64) error {
 	return err
 }
 
-// TemplateRegistered returns the registered framework/plugin/custom catalog.
+// TemplateRegistered returns the registered framework/plugin/custom catalog:
+// the built-in event templates plus every enabled non-user template row,
+// keyed by source|type|key (later database rows replace an event template with
+// the same key, mirroring MessageTemplateResolver::registeredTemplates).
 func TemplateRegistered(ctx context.Context) ([]map[string]any, error) {
 	rows, err := content.ListRegisteredTemplates(ctx)
 	if err != nil {
 		return nil, err
 	}
-	items := make([]map[string]any, 0, len(rows))
+	items := make([]map[string]any, 0, len(rows)+len(communication.EventTemplates()))
+	seen := map[string]int{}
+	add := func(item map[string]any) {
+		value, _ := item["value"].(string)
+		if index, exists := seen[value]; exists {
+			items[index] = item
+			return
+		}
+		seen[value] = len(items)
+		items = append(items, item)
+	}
+
+	for _, template := range communication.EventTemplates() {
+		if !template.Enabled {
+			continue
+		}
+		source := template.Source
+		if source == "" {
+			source = "system"
+		}
+		title := svccontent.ValStr(template.Title)
+		if title == "" {
+			title = template.Code
+		}
+		value := source + "|" + template.Channel + "|" + template.Code
+		add(map[string]any{
+			"source": source, "type": template.Channel, "key": template.Code,
+			"title": title, "origin": template.Origin, "managed": template.Managed,
+			"value": value, "label": source + " / " + template.Channel + " / " + title,
+		})
+	}
 	for _, row := range rows {
 		source := row.Source
 		if source == "" {
@@ -256,9 +290,9 @@ func TemplateRegistered(ctx context.Context) ([]map[string]any, error) {
 			title = key
 		}
 		value := source + "|" + row.Type + "|" + key
-		items = append(items, map[string]any{
+		add(map[string]any{
 			"source": source, "type": row.Type, "key": key,
-			"title": title, "origin": source, "managed": row.IsSystem == 1,
+			"title": title, "origin": "database", "managed": source == "user",
 			"value": value, "label": source + " / " + row.Type + " / " + title,
 		})
 	}
@@ -307,7 +341,8 @@ func TemplatePreview(ctx context.Context, body map[string]any) (map[string]any, 
 		}
 	}
 
-	var row *content.TemplateRow
+	var code *string
+	options := map[string]any{}
 	if mode == "inline" {
 		contentTemplate := crud.ToString(body["inline_template"])
 		if contentTemplate == "" {
@@ -317,17 +352,25 @@ func TemplatePreview(ctx context.Context, body map[string]any) (map[string]any, 
 			return nil, errors.New("HTML 字符串模板内容不能为空")
 		}
 		title := crud.ToString(body["title"])
-		if title == "" {
-			title = "inline"
+		if title != "" {
+			options["subject"] = title
+			options["title"] = title
 		}
-		payload := crud.ToString(body["payload_template"])
+		payload := body["payload_template"]
+		if payload == nil || crud.ToString(payload) == "" {
+			payload = nil
+		}
 		url := crud.ToString(body["url"])
 		if url == "" {
 			url = crud.ToString(body["webhook_url"])
 		}
-		row = &content.TemplateRow{
-			Type: channel, Title: &title, ContentTemplate: &contentTemplate,
-			PayloadTemplate: &payload, URL: &url,
+		options["source"] = "inline"
+		options["template"] = contentTemplate
+		if payload != nil {
+			options["payload_template"] = payload
+		}
+		if url != "" {
+			options["url"] = url
 		}
 	} else {
 		key := strings.TrimSpace(crud.ToString(body["key"]))
@@ -338,76 +381,23 @@ func TemplatePreview(ctx context.Context, body map[string]any) (map[string]any, 
 		if source == "" && mode == "database" {
 			source = "user"
 		}
-		found, err := content.FindTemplateForPreview(ctx, key, channel, source)
-		if err != nil {
-			return nil, errors.New("模板未命中，请检查类型、来源和模板标识")
+		if source != "" {
+			options["source"] = source
 		}
-		row = found
+		code = &key
+	}
+
+	rendered, err := communication.Render(ctx, channel, code, vars, options)
+	if err != nil {
+		return nil, errors.New("模板未命中，请检查类型、来源和模板标识")
+	}
+	if rendered == nil {
+		return nil, errors.New("模板未命中，请检查类型、来源和模板标识")
 	}
 
 	return map[string]any{
-		"mode": mode, "channel": channel, "rendered": renderTemplate(channel, row, vars),
+		"mode": mode, "channel": channel, "rendered": rendered,
 	}, nil
-}
-
-func renderTemplate(channel string, row *content.TemplateRow, vars map[string]any) map[string]any {
-	replacer := templateReplacer(vars)
-	render := func(text *string) any {
-		if text == nil {
-			return nil
-		}
-		return replacer.Replace(*text)
-	}
-
-	switch channel {
-	case "system":
-		return map[string]any{
-			"title": render(row.Title), "content": render(row.ContentTemplate),
-			"button_template": render(row.ButtonTemplate),
-			"url":             render(row.URL), "uni_url": render(row.UniURL),
-		}
-	case "email":
-		return map[string]any{"subject": render(row.Title), "content": render(row.ContentTemplate)}
-	case "sms":
-		templateID := svccontent.ValStr(row.TemplateID)
-		if templateID == "" {
-			templateID = svccontent.ValStr(row.Key)
-		}
-		return map[string]any{"template_id": templateID, "data": vars, "gateway": nil}
-	default:
-		var payload any = map[string]any{}
-		if raw := svccontent.ValStr(row.PayloadTemplate); raw != "" {
-			decoded := svccontent.DecodeObject(raw)
-			if decoded != nil {
-				object := map[string]any{}
-				for key, value := range decoded {
-					if text, ok := value.(string); ok {
-						object[key] = replacer.Replace(text)
-					} else {
-						object[key] = value
-					}
-				}
-				payload = object
-			} else {
-				payload = replacer.Replace(raw)
-			}
-		} else {
-			object := map[string]any{}
-			for key, value := range vars {
-				object[key] = value
-			}
-			payload = object
-		}
-		return map[string]any{"url": render(row.URL), "payload": payload}
-	}
-}
-
-func templateReplacer(vars map[string]any) *strings.Replacer {
-	pairs := make([]string, 0, len(vars)*2)
-	for key, value := range vars {
-		pairs = append(pairs, "{"+key+"}", crud.ToString(value))
-	}
-	return strings.NewReplacer(pairs...)
 }
 
 func templateField(row *content.TemplateRow, field string) any {

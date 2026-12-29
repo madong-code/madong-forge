@@ -9,11 +9,14 @@ import (
 	"madong/apps/admin/jobs"
 	"madong/apps/admin/listeners"
 	"madong/apps/admin/services"
+	"madong/apps/admin/services/communication"
 	"madong/apps/commands"
 	"madong/apps/shared/middleware"
 	corelang "madong/core/lang"
+	coreplugin "madong/core/plugin"
 	"madong/database/migrations"
 	"madong/database/seeders"
+	"net/http"
 )
 
 //go:embed views
@@ -44,6 +47,20 @@ func (Admin) Register(app *laravel.Registrar) error {
 	app.Services(services.Build(app.Env()))
 	app.Commands(commands.Commands()...)
 	app.Schedule(commands.Schedule)
+	registerPushWebSocket()
 
 	return nil
+}
+
+// registerPushWebSocket mounts the in-process Pusher-compatible WebSocket
+// (/app/{app_key}) as a raw handler on the root HTTP server. Registration is
+// idempotent so repeated Options() calls in tests keep one handler.
+func registerPushWebSocket() {
+	if coreplugin.RawHandlersFor("/app/") != nil {
+		return
+	}
+	coreplugin.RegisterRawHandlers(coreplugin.RawHandlerRegistration{
+		Path:    "/app/",
+		Handler: http.HandlerFunc(communication.PushWebSocketHandler),
+	})
 }

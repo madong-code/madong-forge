@@ -20,6 +20,16 @@ func DateText(ts int64) string {
 	return time.Unix(ts, 0).Format("2006-01-02 15:04:05")
 }
 
+// ISOTime renders a unix timestamp the way Eloquent serializes Carbon
+// dates (toJSON/toISOString: UTC with microseconds). Missing/zero values
+// become nil, matching PHP null timestamp columns.
+func ISOTime(ts *int64) any {
+	if ts == nil || *ts <= 0 {
+		return nil
+	}
+	return time.Unix(*ts, 0).UTC().Format("2006-01-02T15:04:05.000000Z")
+}
+
 // JSONText encodes v as compact JSON (used for seed snapshots and JSON columns).
 func JSONText(v any) string {
 	raw, err := json.Marshal(v)

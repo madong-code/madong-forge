@@ -7,12 +7,15 @@ package config
 import (
 	"context"
 	"crypto/md5"
+	crand "crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"go.laravel.com/cache"
 	"go.laravel.com/db"
-	"log"
 	"madong/apps/admin/services/admin"
+	"madong/apps/admin/services/communication"
+	"madong/apps/admin/services/content"
+	svccontent "madong/apps/admin/services/content"
 	"madong/apps/shared/models"
 	"madong/core/foundation/snowflake"
 	"regexp"
@@ -78,9 +81,11 @@ func GetByCode(ctx context.Context, code, groupCode string) (any, error) {
 	return result, nil
 }
 
-// TestEmail answers POST /system/config/test/email: validate, rate-limit,
-// and check the SMTP config block. The Go port has no mail transport, so
-// the submit lands in the log and the standard result shape rides back.
+// TestEmail answers POST /system/config/test/email, mirroring the PHP
+// ConfigTestService::testEmail contract: normalize + validate the address,
+// enforce the 60s rate limit, require the saved SMTP parameters, then try the
+// selected template, the first system email template, the email_notice default
+// and the built-in fallback body in order until one sends.
 func TestEmail(ctx context.Context, email, templateKey string) (map[string]any, error) {
 	email = normalizeEmail(email)
 	if email == "" {
@@ -91,45 +96,137 @@ func TestEmail(ctx context.Context, email, templateKey string) (map[string]any, 
 		return nil, &BusinessError{Message: "邮箱格式不正确"}
 	}
 
+	templateKey = strings.TrimSpace(templateKey)
 	if err := checkRateLimit(ctx, "email", email+"|"+templateKey); err != nil {
 		return nil, err
 	}
 
-	cfg := fetchConfigMap(ctx, "email", "default")
-	if text(cfg["Host"]) == "" || text(cfg["Username"]) == "" {
+	config := communication.EmailConfig(ctx)
+	mailConfig := communication.MailConfigFromMap(config)
+	if mailConfig.Host == "" || mailConfig.Username == "" {
 		return nil, &BusinessError{Message: "邮件服务未配置，请先保存 SMTP 参数"}
 	}
 
-	// no transport in the Go port — record the attempt instead of sending.
-	log.Printf("config test email -> %s (template=%q)", maskEmail(email), templateKey)
+	vars := map[string]any{
+		"email":         email,
+		"code":          "123456",
+		"site_name":     "",
+		"scene_subject": "系统配置测试邮件",
+	}
 
+	candidates := emailTestCandidates(ctx, templateKey)
+	lastError := ""
+	var used *emailTestCandidate
+	for index := range candidates {
+		candidate := candidates[index]
+		subject := ""
+		content := ""
+		if candidate.code == nil {
+			subject = "系统配置测试邮件"
+			content = "<p>这是一封系统配置测试邮件，收到即表示邮件服务配置可用。</p>"
+		} else {
+			rendered, err := communication.Render(ctx, communication.ChannelEmail, candidate.code, vars, map[string]any{})
+			if err != nil || rendered == nil || strings.TrimSpace(communication.Stringify(rendered["content"])) == "" {
+				lastError = "邮件模板未找到或内容为空"
+				continue
+			}
+			subject = communication.Stringify(rendered["subject"])
+			if subject == "" {
+				subject = "系统配置测试邮件"
+			}
+			content = communication.Stringify(rendered["content"])
+		}
+
+		sendErr := communication.SendSMTP(ctx, mailConfig, email, subject, content, mailConfig.FromName)
+		if sendErr != nil {
+			lastError = sendErr.Error()
+			continue
+		}
+		candidateCopy := candidate
+		used = &candidateCopy
+		break
+	}
+
+	if used == nil {
+		return nil, &BusinessError{Message: "邮件发送失败：" + lastError}
+	}
+
+	codeValue := ""
+	if used.code != nil {
+		codeValue = *used.code
+	}
 	return map[string]any{
 		"channel":         "email",
 		"target":          maskEmail(email),
-		"template":        "",
-		"template_source": "fallback",
+		"template":        codeValue,
+		"template_source": used.from,
 		"message":         "测试邮件已提交发送",
 	}, nil
 }
 
-// TestSms answers POST /system/config/test/sms with the same contract; the
-// route field mirrors the PHP platform switch.
+type emailTestCandidate struct {
+	code *string
+	from string
+}
+
+func emailTestCandidates(ctx context.Context, templateKey string) []emailTestCandidate {
+	candidates := make([]emailTestCandidate, 0, 4)
+	if templateKey != "" {
+		key := templateKey
+		candidates = append(candidates, emailTestCandidate{code: &key, from: "selected"})
+	}
+
+	if row, err := content.FindFirstSystemTemplate(ctx, communication.ChannelEmail); err == nil && row != nil {
+		if code := strings.TrimSpace(svccontent.ValStr(row.Key)); code != "" {
+			key := code
+			candidates = append(candidates, emailTestCandidate{code: &key, from: "system"})
+		}
+	}
+	if defaultCode := strings.TrimSpace(communication.DefaultTemplateCodes[communication.ChannelEmail]); defaultCode != "" {
+		key := defaultCode
+		candidates = append(candidates, emailTestCandidate{code: &key, from: "system"})
+	}
+	candidates = append(candidates, emailTestCandidate{code: nil, from: "fallback"})
+
+	seen := map[string]bool{}
+	result := make([]emailTestCandidate, 0, len(candidates))
+	for _, candidate := range candidates {
+		decisionKey := "__fallback__"
+		if candidate.code != nil {
+			decisionKey = *candidate.code
+		}
+		if seen[decisionKey] {
+			continue
+		}
+		seen[decisionKey] = true
+		result = append(result, candidate)
+	}
+	return result
+}
+
+// TestSms answers POST /system/config/test/sms, mirroring the PHP
+// ConfigTestService::testSms contract: validate the mobile, enforce the 60s
+// rate limit, pick the route from the saved sms/default config, build the
+// template candidate chain and retry each candidate until one sends.
 func TestSms(ctx context.Context, mobile, templateKey string) (map[string]any, error) {
+	mobile = strings.TrimSpace(mobile)
 	if !mustMobilePattern.MatchString(mobile) {
 		return nil, &BusinessError{Message: "手机号格式不正确"}
 	}
 
+	templateKey = strings.TrimSpace(templateKey)
 	if err := checkRateLimit(ctx, "sms", mobile+"|"+templateKey); err != nil {
 		return nil, err
 	}
 
-	cfg := fetchConfigMap(ctx, "sms", "default")
-	platform := strings.ToLower(strings.TrimSpace(text(cfg["platform"])))
+	config := communication.SMSConfig(ctx)
+	platform := strings.ToLower(strings.TrimSpace(communication.ConfigText(config, "platform")))
 	if platform == "" {
 		platform = "aliyun"
 	}
-	mode := strings.ToLower(strings.TrimSpace(text(cfg["mode"])))
+	mode := strings.ToLower(strings.TrimSpace(communication.ConfigText(config, "mode")))
 	isDypns := platform != "tencent" && (mode == "dypns" || mode == "dypns_test")
+	code := randomSixDigits()
 	route := "dysms"
 	if isDypns {
 		route = "dypns"
@@ -137,18 +234,134 @@ func TestSms(ctx context.Context, mobile, templateKey string) (map[string]any, e
 		route = "tencent"
 	}
 
-	// the PHP template-candidate chain needs the message-template tables;
-	// without a transport the Go port skips it and reports the fallback.
-	log.Printf("config test sms -> %s (route=%s template=%q)", maskMobile(mobile), route, templateKey)
+	candidates := smsTestCandidates(ctx, templateKey, config, platform, isDypns)
+	if len(candidates) == 0 {
+		return nil, &BusinessError{Message: "未找到可用的短信模板，请先配置短信模板或运营商模板编码"}
+	}
+
+	lastError := ""
+	var used *smsTestCandidate
+	for index := range candidates {
+		candidate := candidates[index]
+		var err error
+		switch {
+		case isDypns:
+			_, err = communication.SendDypns(ctx, config, mobile, code, 10, candidate.code)
+		case platform == "tencent":
+			_, err = communication.SendTencent(ctx, config, mobile, candidate.code, code)
+		default:
+			_, err = communication.SendDysms(ctx, config, mobile, candidate.code, map[string]any{"code": code})
+		}
+		if err != nil {
+			lastError = err.Error()
+			continue
+		}
+		candidateCopy := candidate
+		used = &candidateCopy
+		break
+	}
+
+	if used == nil {
+		return nil, &BusinessError{Message: "短信发送失败：" + communication.FriendlySMSError(lastError)}
+	}
 
 	return map[string]any{
 		"channel":         "sms",
 		"target":          maskMobile(mobile),
 		"route":           route,
-		"template":        "",
-		"template_source": "fallback",
+		"template":        used.code,
+		"template_source": used.from,
 		"message":         "测试短信已提交发送",
 	}, nil
+}
+
+type smsTestCandidate struct {
+	code string
+	from string
+}
+
+func smsTestCandidates(ctx context.Context, templateKey string, config map[string]any, platform string, isDypns bool) []smsTestCandidate {
+	candidates := make([]smsTestCandidate, 0, 3)
+	var dypnsCodes []string
+	if isDypns {
+		dypnsCodes = communication.OperatorTemplateCodes()
+	}
+
+	if templateKey != "" {
+		if selected, err := content.FindEnabledTemplateByTypeKey(ctx, communication.ChannelSMS, templateKey); err == nil && selected != nil {
+			code := strings.TrimSpace(svccontent.ValStr(selected.TemplateID))
+			if code != "" && (!isDypns || containsString(dypnsCodes, code)) {
+				candidates = append(candidates, smsTestCandidate{code: code, from: "selected"})
+			}
+		}
+	}
+
+	if isDypns {
+		configured := strings.TrimSpace(communication.ConfigText(config, "dypns_template_code"))
+		if configured != "" && (len(dypnsCodes) == 0 || containsString(dypnsCodes, configured)) {
+			candidates = append(candidates, smsTestCandidate{code: configured, from: "operator"})
+		} else if len(dypnsCodes) > 0 {
+			candidates = append(candidates, smsTestCandidate{code: dypnsCodes[0], from: "operator"})
+		}
+	} else {
+		if row, err := content.FindFirstSystemTemplate(ctx, communication.ChannelSMS); err == nil && row != nil {
+			if code := strings.TrimSpace(svccontent.ValStr(row.TemplateID)); code != "" {
+				candidates = append(candidates, smsTestCandidate{code: code, from: "system"})
+			}
+		}
+
+		operatorCode := strings.TrimSpace(communication.ConfigText(config, "template_code"))
+		if operatorCode == "" {
+			gateway := "aliyun"
+			if platform == "tencent" {
+				gateway = "tencent"
+			}
+			operatorCode = communication.GatewayFirstTemplateID(gateway)
+		}
+		if operatorCode != "" {
+			candidates = append(candidates, smsTestCandidate{code: operatorCode, from: "operator"})
+		}
+	}
+
+	seen := map[string]bool{}
+	result := make([]smsTestCandidate, 0, len(candidates))
+	for _, candidate := range candidates {
+		if seen[candidate.code] {
+			continue
+		}
+		seen[candidate.code] = true
+		result = append(result, candidate)
+	}
+	return result
+}
+
+func containsString(values []string, target string) bool {
+	for _, value := range values {
+		if value == target {
+			return true
+		}
+	}
+	return false
+}
+
+// randomSixDigits mirrors sprintf('%06d', mt_rand(0, 999999)).
+func randomSixDigits() string {
+	var buffer [3]byte
+	if _, err := crand.Read(buffer[:]); err != nil {
+		now := time.Now().UnixNano()
+		number := int(now % 1000000)
+		return padSixDigits(number)
+	}
+	number := (int(buffer[0])<<16 | int(buffer[1])<<8 | int(buffer[2])) % 1000000
+	return padSixDigits(number)
+}
+
+func padSixDigits(number int) string {
+	text := strconv.Itoa(number)
+	if len(text) >= 6 {
+		return text
+	}
+	return strings.Repeat("0", 6-len(text)) + text
 }
 
 // Store mirrors POST /system/config's ConfigService::update pair.
@@ -168,14 +381,17 @@ func Store(ctx context.Context, body map[string]any, uid int64) error {
 	return configUpdate(ctx, code, body["content"], options, uid)
 }
 
-// Update mirrors PUT /system/config/{code}: the PHP controller always passes
-// the three options (name from the body, group_code defaulting to ”,
-// enabled defaulting to 0).
+// Update mirrors PUT /system/config/{code}: name and group_code default as
+// before, while enabled only overrides the stored flag when the caller
+// actually sends it (the dedicated email/sms/site forms omit enabled and
+// rely on the row keeping its current state; new rows default to enabled).
 func Update(ctx context.Context, code string, body map[string]any, uid int64) error {
 	options := map[string]any{
 		"name":       body["name"],
 		"group_code": text(body["group_code"]),
-		"enabled":    PhpToNumber(OrDefault(body["enabled"], float64(0))),
+	}
+	if enabled, ok := body["enabled"]; ok && enabled != nil {
+		options["enabled"] = PhpToNumber(enabled)
 	}
 
 	return configUpdate(ctx, code, body["content"], options, uid)
@@ -438,21 +654,6 @@ func fetchConfig(ctx context.Context, code, groupCode string) (any, error) {
 	return decodeOrRaw(row.Content), nil
 }
 
-// fetchConfigMap is the map-shaped fetchConfig the test endpoints read
-// their SMTP/SMS blocks with.
-func fetchConfigMap(ctx context.Context, code, groupCode string) map[string]any {
-	result, err := fetchConfig(ctx, code, groupCode)
-	if err != nil {
-		return map[string]any{}
-	}
-
-	if m, ok := result.(map[string]any); ok {
-		return m
-	}
-
-	return map[string]any{}
-}
-
 // configUpdate mirrors ConfigService::update: locate by code (+group),
 // then update in place or insert a fresh row.
 func configUpdate(ctx context.Context, code string, content any, options map[string]any, uid int64) error {
@@ -704,6 +905,8 @@ func normalizeEmail(email string) string {
 	return strings.TrimSpace(replacer.Replace(email))
 }
 
+func maskMobile(mobile string) string { return communication.MaskMobile(mobile) }
+
 func maskEmail(email string) string {
 	name, domain, _ := strings.Cut(email, "@")
 	if len(name) > 2 {
@@ -711,14 +914,6 @@ func maskEmail(email string) string {
 	}
 
 	return name + "***@" + domain
-}
-
-func maskMobile(mobile string) string {
-	if len(mobile) < 7 {
-		return mobile
-	}
-
-	return mobile[:3] + "****" + mobile[len(mobile)-4:]
 }
 
 var (

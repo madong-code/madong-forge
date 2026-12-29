@@ -71,6 +71,7 @@ func CategoryUpdate(ctx context.Context, id int64, data map[string]any) error {
 	}
 	data["updated_at"] = time.Now().Unix()
 	delete(data, "id")
+	delete(data, "created_at")
 	_, err = content.UpdateCategory(ctx, id, db.Values(data))
 	return err
 }

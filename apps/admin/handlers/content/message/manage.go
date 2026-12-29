@@ -23,6 +23,7 @@ func ManageShow(r *web.Request) *web.Response {
 func ManageStore(r *web.Request) *web.Response {
 	data, err := crud.InputFilter(r, crud.WriteOptions{
 		Table: svcmsg.ManageOptions.Table, Columns: svcmsg.ManageOptions.Columns,
+		Aliases: svcmsg.ManageOptions.Aliases,
 	})
 	if err != nil {
 		return envelope.Fail(err)
@@ -39,9 +40,26 @@ func ManageStore(r *web.Request) *web.Response {
 
 // Update answers PUT /content/message/manage/{id}.
 func ManageUpdate(r *web.Request) *web.Response {
-	return crud.Update(r, crud.WriteOptions{
+	data, err := crud.InputFilter(r, crud.WriteOptions{
 		Table: svcmsg.ManageOptions.Table, Columns: svcmsg.ManageOptions.Columns,
+		Aliases: svcmsg.ManageOptions.Aliases,
 	})
+	if err != nil {
+		return envelope.Fail(err)
+	}
+	id := content.PathID(r)
+	if id == 0 {
+		if parsed, ok := crud.ToID(data["id"]); ok {
+			id = parsed
+		}
+	}
+	if id == 0 {
+		return envelope.FailMsg("参数异常缺少主键")
+	}
+	if err := svcmsg.ManageUpdate(r.Context(), id, data); err != nil {
+		return envelope.Fail(err)
+	}
+	return envelope.SuccessMsg("ok", []any{})
 }
 
 // Destroy and BatchDelete answer DELETE /content/message/manage/{id} and
