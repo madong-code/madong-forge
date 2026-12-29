@@ -1,0 +1,27 @@
+{
+  "key": "ai",
+  "title": "AI助手",
+  "description": "企业级 AI 工作台与智能助手：前台 AI 工作台（Web/客户端）、后台 AI 助手（命令/工具）、任务编排、模型管理、专家与知识库、沙盒代码执行。",
+  "author": "Madong",
+  "version": "1.0.2",
+  "type": "madong:app",
+  "template": {
+    "admin": "template/admin/src/plugin"
+  },
+  "standalone_templates": {
+    "ai-client": "template/ai-client"
+  },
+  "npm_require": {
+    "admin": {
+      "marked": "^12.0.2",
+      "highlight.js": "^11.10.0",
+      "@logicflow/core": "^2.2.5",
+      "@logicflow/extension": "^2.3.1"
+    }
+  },
+  "uninstall": {
+    "drop_tables": false,
+    "remove_dependencies": false,
+    "undeletable": false
+  }
+}

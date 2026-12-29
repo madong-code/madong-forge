@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS `ai_mcp_connector` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `user_type` VARCHAR(16) NOT NULL DEFAULT 'member',
+  `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `visitor_id` VARCHAR(64) NOT NULL DEFAULT '',
+  `name` VARCHAR(128) NOT NULL DEFAULT '',
+  `url` VARCHAR(500) NOT NULL DEFAULT '',
+  `transport` VARCHAR(24) NOT NULL DEFAULT 'streamable_http',
+  `headers_json` TEXT NULL,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `tool_count` INT NOT NULL DEFAULT 0,
+  `tools_json` TEXT NULL,
+  `last_error` VARCHAR(500) NOT NULL DEFAULT '',
+  `last_checked_at` BIGINT NULL,
+  `created_at` BIGINT NULL,
+  `updated_at` BIGINT NULL,
+  `deleted_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  KEY `idx_ai_mcp_connector_owner` (`tenant_id`, `user_type`, `user_id`, `deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,492 @@
+[
+    {
+        "id": "7000000000000000001",
+        "key": "guest_enabled",
+        "value": "0",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000002",
+        "key": "admin_float_enabled",
+        "value": "1",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000003",
+        "key": "default_agent_id",
+        "value": "0",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000004",
+        "key": "default_model_id",
+        "value": "0",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000005",
+        "key": "rate_limit_per_hour",
+        "value": "120",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000006",
+        "key": "task_max_steps",
+        "value": "12",
+        "group_name": "task",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000007",
+        "key": "task_timeout_s",
+        "value": "600",
+        "group_name": "task",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000008",
+        "key": "task_max_concurrent",
+        "value": "1",
+        "group_name": "task",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000009",
+        "key": "conversation_context",
+        "value": "20",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000010",
+        "key": "upload_max_mb",
+        "value": "20",
+        "group_name": "task",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000011",
+        "key": "upload_video_max_mb",
+        "value": "100",
+        "group_name": "storage",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000012",
+        "key": "upload_ext_allow",
+        "value": "txt,md,csv,json,html,htm,pdf,docx,xlsx,png,jpg,jpeg,webp,gif,mp4,webm,mov,m4v",
+        "group_name": "task",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000013",
+        "key": "file_retention_days_guest",
+        "value": "7",
+        "group_name": "storage",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000014",
+        "key": "file_retention_days_member",
+        "value": "90",
+        "group_name": "storage",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000015",
+        "key": "artifact_version_retention_days",
+        "value": "30",
+        "group_name": "storage",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000016",
+        "key": "kb_max_per_user",
+        "value": "5",
+        "group_name": "knowledge",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000017",
+        "key": "kb_max_docs",
+        "value": "200",
+        "group_name": "knowledge",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000018",
+        "key": "kb_max_mb",
+        "value": "50",
+        "group_name": "knowledge",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000019",
+        "key": "kb_top_k",
+        "value": "5",
+        "group_name": "knowledge",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000020",
+        "key": "vector_driver",
+        "value": "none",
+        "group_name": "vector",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000021",
+        "key": "vector_base_url",
+        "value": "",
+        "group_name": "vector",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000022",
+        "key": "vector_api_key",
+        "value": "",
+        "group_name": "vector",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000023",
+        "key": "vector_index",
+        "value": "",
+        "group_name": "vector",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000024",
+        "key": "vector_top_k",
+        "value": "5",
+        "group_name": "vector",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000025",
+        "key": "vector_score_min",
+        "value": "0.25",
+        "group_name": "vector",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000026",
+        "key": "card_max_per_user",
+        "value": "5",
+        "group_name": "card",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000027",
+        "key": "sandbox_enabled",
+        "value": "0",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000028",
+        "key": "sandbox_python_image",
+        "value": "python:3.11-alpine",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000029",
+        "key": "sandbox_timeout_s",
+        "value": "30",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000030",
+        "key": "sandbox_memory_mb",
+        "value": "256",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000031",
+        "key": "sandbox_cpus",
+        "value": "1",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000032",
+        "key": "sandbox_pids_limit",
+        "value": "64",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000033",
+        "key": "sandbox_network",
+        "value": "0",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000034",
+        "key": "sandbox_in_task",
+        "value": "0",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000035",
+        "key": "sandbox_in_flow",
+        "value": "0",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000036",
+        "key": "sandbox_max_output_kb",
+        "value": "100",
+        "group_name": "sandbox",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000037",
+        "key": "search_provider",
+        "value": "bocha",
+        "group_name": "search",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000038",
+        "key": "search_base_url",
+        "value": "https://api.bochaai.com",
+        "group_name": "search",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000039",
+        "key": "search_api_key",
+        "value": "",
+        "group_name": "search",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000040",
+        "key": "log_retention_days",
+        "value": "90",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000041",
+        "key": "welcome_text",
+        "value": "今天需要我做些什么？",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000042",
+        "key": "client_min_version",
+        "value": "1.0.0",
+        "group_name": "client",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000043",
+        "key": "client_downloads",
+        "value": "[]",
+        "group_name": "client",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000044",
+        "key": "ws_public_url",
+        "value": "",
+        "group_name": "realtime",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000045",
+        "key": "disclaimer",
+        "value": "内容由 AI 生成，请仔细甄别。",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000046",
+        "key": "workbench_name",
+        "value": "",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000047",
+        "key": "workbench_logo",
+        "value": "",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000048",
+        "key": "workbench_subtitle",
+        "value": "AI 工作台",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000049",
+        "key": "workbench_favicon",
+        "value": "",
+        "group_name": "general",
+        "remark": "",
+        "updated_by": 0,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    }
+]

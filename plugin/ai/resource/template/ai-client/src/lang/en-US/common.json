@@ -1,0 +1,224 @@
+{
+  "common": {
+    "brand": "Ai.ai",
+    "workbench": "AI Workbench",
+    "new_chat": "New chat",
+    "search": "Search",
+    "refresh": "Refresh",
+    "create": "Create",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "rename": "Rename",
+    "close": "Close",
+    "back": "Back",
+    "more": "More",
+    "all": "All",
+    "loading": "Loading…",
+    "empty": "No data",
+    "retry": "Retry",
+    "download": "Download",
+    "upload": "Upload",
+    "settings": "Settings",
+    "login": "Sign in",
+    "logout": "Sign out",
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "grid": "Grid",
+    "list": "List",
+    "name": "Name",
+    "sort": "Sort",
+    "recent": "Recent",
+    "filter": "Filter",
+    "clear": "Clear",
+    "language": "Language",
+    "appearance": "Appearance",
+    "profile": "Profile",
+    "guest": "Guest",
+    "no_data": "Nothing here yet",
+    "total": "{count} items",
+    "files": "Files",
+    "conversations": "Conversations",
+    "just_now": "Just now",
+    "minutes_ago": "{n}m ago",
+    "hours_ago": "{n}h ago",
+    "days_ago": "{n}d ago",
+    "success": "Done",
+    "failed": "Failed",
+    "error": "Error",
+    "warning": "Warning",
+    "not_found": "Not found",
+    "ext_text": "Text",
+    "ext_image": "Image",
+    "ext_file": "File"
+  },
+  "home": {
+    "greeting": "Your dedicated AI team is ready",
+    "greeting_named": "Your dedicated AI team is ready, {name}",
+    "title": "What can I help you with today?",
+    "composer_placeholder": "Describe your question or task, Enter to send, Shift + Enter for a new line",
+    "quick_answer": "Quick answers",
+    "recommended": "Recommended",
+    "select_project": "Select project",
+    "no_project_bind": "No project bound",
+    "more_domains": "More scenarios",
+    "scroll_left": "Scroll scenarios left",
+    "scroll_right": "Scroll scenarios right",
+    "connector": "Connectors",
+    "skills": "Skills",
+    "connector_desc": "Connect external MCP servers and use their tools in chat",
+    "connector_manage": "Manage connectors",
+    "connector_select": "Select connectors",
+    "connector_select_tip": "Selected connectors provide external tools for this chat",
+    "connector_remove": "Remove connector",
+    "connector_add": "Add MCP server",
+    "connector_edit": "Edit connector",
+    "connector_name": "Name",
+    "connector_url": "MCP server URL",
+    "connector_url_placeholder": "https://example.com/mcp",
+    "connector_headers": "Headers (JSON)",
+    "connector_headers_placeholder": "{\"Authorization\": \"Bearer ...\"}",
+    "connector_test": "Test connection",
+    "connector_testing": "Connecting…",
+    "connector_test_ok": "Connected, {count} tools discovered",
+    "connector_test_fail": "Connection failed",
+    "connector_save": "Save",
+    "connector_saving": "Saving…",
+    "connector_saved": "Saved",
+    "connector_discovering": "Discovering tools…",
+    "connector_cancel": "Cancel",
+    "connector_delete": "Delete",
+    "connector_enable": "Enable",
+    "connector_disable": "Disable",
+    "connector_enabled": "Enabled",
+    "connector_disabled": "Disabled",
+    "connector_tools": "Available tools",
+    "connector_no_tools": "No tools",
+    "connector_empty": "No external MCP connectors yet. Click \"Add MCP server\" to start.",
+    "connector_tip": "Supports Streamable HTTP / SSE (JSON-RPC 2.0), signed-in users only",
+    "connector_tool_count": "{count} tools",
+    "connector_last_error": "Last error",
+    "connector_web_desc": "Search the web and cite sources",
+    "connector_think_desc": "Enable deep reasoning",
+    "connector_task_desc": "Execute multi-step tasks autonomously",
+    "disclaimer": "Content is AI-generated; please review it carefully.",
+    "subtitle": {
+      "default": "Chat, file processing, report analysis, document writing and artifact previews, all in one workbench",
+      "file": "Upload documents, spreadsheets or images for AI parsing, summarization, extraction and polishing",
+      "report": "Upload CSV / Excel data for automatic statistics, trend insights and report artifacts",
+      "writing": "Tell me the topic and requirements to generate plans, weekly reports, PRDs and Word / Markdown exports"
+    },
+    "experts": "Experts",
+    "quick_title": "Hand your files to Ai",
+    "quick_desc_all": "Supports TXT / MD / CSV / Excel / Word / JSON / images; chat, analyze and preview after parsing",
+    "quick_desc_short": "Supports documents and spreadsheets; chat, analyze and preview after parsing",
+    "recent_title": "Recent artifacts",
+    "recent_desc": "AI-generated documents and reports, ready to preview or download",
+    "template_title": "Let AI pick a template",
+    "template_desc": "Choose a scenario template to fill in the prompt and switch capability automatically",
+    "mode": {
+      "project": {
+        "label": "Project workspace",
+        "desc": "IDE-style multi-file project development: file tree and cross-session edits",
+        "placeholder": "Describe what to build or change, e.g. add a dark theme toggle and update related files"
+      },
+      "general": {
+        "label": "General assistant",
+        "desc": "Q&A, search and everyday tasks",
+        "placeholder": "Describe your question or task, Enter to send, Shift + Enter for a new line"
+      },
+      "file": {
+        "label": "File processing",
+        "desc": "Upload parsing, summarization, extraction and polishing",
+        "placeholder": "Upload a file or describe what to process, e.g. summarize key clauses of this contract"
+      },
+      "report": {
+        "label": "Report analysis",
+        "desc": "Excel/CSV statistics, trend insights, report export",
+        "placeholder": "Upload a CSV/Excel file, e.g. analyze sales data and generate a report"
+      },
+      "writing": {
+        "label": "Document writing",
+        "desc": "Plans, weekly reports, PRDs, Word export",
+        "placeholder": "Describe the topic, audience and length, e.g. write a weekly report and export Word"
+      }
+    },
+    "category": {
+      "general": "General",
+      "project": "Project development",
+      "flow": "Flow orchestration",
+      "writing": "Document writing",
+      "report": "Report analysis",
+      "file": "File processing",
+      "planning": "Planning",
+      "marketing": "Marketing copy"
+    },
+    "tpl": {
+      "weekly_report": {
+        "title": "Weekly report",
+        "desc": "Progress / metrics / risks / next week, export to Word",
+        "prompt": "Write a project weekly report covering this week's progress, key metrics, risks and next week's plan, and generate a Word document for download."
+      },
+      "prd": {
+        "title": "PRD document",
+        "desc": "Background, feature list, workflow and acceptance criteria",
+        "prompt": "Draft a functional PRD covering background, goals, feature list, business workflow and acceptance criteria, and generate a Word document."
+      },
+      "meeting_minutes": {
+        "title": "Meeting minutes",
+        "desc": "Decisions, action items and owners organized automatically",
+        "prompt": "Organize meeting minutes covering topic, decisions, action items (with owners and deadlines), and generate a Word document."
+      },
+      "data_report": {
+        "title": "Data report analysis",
+        "desc": "Upload CSV / Excel for automatic statistics and analysis",
+        "prompt": "Analyze the uploaded data file, describe its size, field statistics and key findings, and generate a report artifact."
+      },
+      "sales_summary": {
+        "title": "Sales summary report",
+        "desc": "Summarize by region/month, output CSV and conclusions",
+        "prompt": "Summarize uploaded sales data by region and month, identify growth and decline drivers, and output a CSV report with Markdown conclusions."
+      },
+      "excel_file": {
+        "title": "Excel file analysis",
+        "desc": "Multi-sheet parsing, field statistics and anomaly detection",
+        "prompt": "Parse the uploaded Excel file, analyze field statistics, missing values and anomalies, and give data quality recommendations."
+      },
+      "file_summary": {
+        "title": "Document summary",
+        "desc": "Quickly distill key points from long documents, policies and contracts",
+        "prompt": "Read the uploaded file, extract key points and organize them into a structured summary and action list."
+      },
+      "file_rewrite": {
+        "title": "Document polishing",
+        "desc": "Improve wording and structure into a deliverable draft",
+        "prompt": "Polish the uploaded document to make it more professional and structured while preserving the meaning, and generate a Markdown document for download."
+      },
+      "planning": {
+        "title": "Project planning",
+        "desc": "Structured project, campaign and technical plans",
+        "prompt": "Create a complete project plan covering goals, scope, milestones, resources and risk response, and generate a Word document."
+      },
+      "ppt_outline": {
+        "title": "Presentation outline",
+        "desc": "Section structure and slide-by-slide talking points",
+        "prompt": "Design a presentation outline for the following topic, including section structure and key points per slide, and generate a Markdown document."
+      },
+      "promo_copy": {
+        "title": "Marketing copy",
+        "desc": "Copy for articles, campaigns and product highlights",
+        "prompt": "Write engaging marketing copy for the following product, including a headline, key selling points and a call to action."
+      },
+      "code_doc": {
+        "title": "API documentation",
+        "desc": "Organize API specs into a clean Markdown document",
+        "prompt": "Organize the provided API details into a clear Markdown API document covering methods, parameters, response examples and error codes."
+      }
+    }
+  }
+}

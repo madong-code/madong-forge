@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS `ai_template` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `key` VARCHAR(64) NOT NULL,
+  `category` VARCHAR(32) NOT NULL DEFAULT 'home',
+  `name_json` TEXT NULL,
+  `prompt_json` TEXT NULL,
+  `desc_json` TEXT NULL,
+  `domain` VARCHAR(32) NOT NULL DEFAULT 'general',
+  `icon` VARCHAR(64) NOT NULL DEFAULT '',
+  `color` VARCHAR(64) NOT NULL DEFAULT '',
+  `payload_json` TEXT NULL,
+  `priority` INT NOT NULL DEFAULT 100,
+  `enabled` TINYINT NOT NULL DEFAULT 1,
+  `is_system` TINYINT NOT NULL DEFAULT 0,
+  `created_at` BIGINT NULL,
+  `updated_at` BIGINT NULL,
+  `deleted_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  UNIQUE KEY `uk_ai_template_key` (`key`),
+  KEY `idx_ai_template_cat` (`category`, `enabled`, `priority`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_agent_team` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `code` VARCHAR(64) NOT NULL,
+  `name_json` TEXT NULL,
+  `desc_json` TEXT NULL,
+  `icon` VARCHAR(64) NOT NULL DEFAULT '',
+  `member_codes_json` TEXT NULL,
+  `priority` INT NOT NULL DEFAULT 100,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `is_system` TINYINT NOT NULL DEFAULT 0,
+  `created_at` BIGINT NULL,
+  `updated_at` BIGINT NULL,
+  `deleted_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  UNIQUE KEY `uk_ai_team_code` (`code`),
+  KEY `idx_ai_team_status` (`status`, `priority`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,224 @@
+{
+  "common": {
+    "brand": "AI助手",
+    "workbench": "AI 工作台",
+    "new_chat": "新建对话",
+    "search": "搜索",
+    "refresh": "刷新",
+    "create": "创建",
+    "save": "保存",
+    "cancel": "取消",
+    "delete": "删除",
+    "confirm": "确认",
+    "edit": "编辑",
+    "rename": "重命名",
+    "close": "关闭",
+    "back": "返回",
+    "more": "更多",
+    "all": "全部",
+    "loading": "加载中…",
+    "empty": "暂无数据",
+    "retry": "重试",
+    "download": "下载",
+    "upload": "上传",
+    "settings": "设置",
+    "login": "登录",
+    "logout": "退出登录",
+    "copy": "复制",
+    "copied": "已复制",
+    "open": "打开",
+    "collapse": "收起",
+    "expand": "展开",
+    "grid": "宫格",
+    "list": "列表",
+    "name": "名称",
+    "sort": "排序",
+    "recent": "最近",
+    "filter": "筛选",
+    "clear": "清空",
+    "language": "语言",
+    "appearance": "外观设置",
+    "profile": "个人中心",
+    "guest": "未登录",
+    "no_data": "暂无内容",
+    "total": "共 {count} 项",
+    "files": "文件",
+    "conversations": "会话",
+    "just_now": "刚刚",
+    "minutes_ago": "{n} 分钟前",
+    "hours_ago": "{n} 小时前",
+    "days_ago": "{n} 天前",
+    "success": "操作成功",
+    "failed": "操作失败",
+    "error": "发生错误",
+    "warning": "提示",
+    "not_found": "内容不存在",
+    "ext_text": "文本",
+    "ext_image": "图片",
+    "ext_file": "文件"
+  },
+  "home": {
+    "greeting": "你的专属 AI 团队已就绪",
+    "greeting_named": "你的专属 AI 团队已就绪，{name}",
+    "title": "今天需要我帮你做些什么？",
+    "composer_placeholder": "描述你的问题或任务，Enter 发送，Shift + Enter 换行",
+    "quick_answer": "快速回答",
+    "recommended": "推荐建议",
+    "select_project": "选择项目",
+    "no_project_bind": "不绑定项目",
+    "more_domains": "更多场景",
+    "scroll_left": "向左滚动场景",
+    "scroll_right": "向右滚动场景",
+    "connector": "连接器",
+    "skills": "技能",
+    "connector_desc": "连接外部 MCP 服务，将其工具加入对话",
+    "connector_manage": "连接器管理",
+    "connector_select": "选择连接器",
+    "connector_select_tip": "选中的连接器将在本次对话中提供外部工具",
+    "connector_remove": "移除连接器",
+    "connector_add": "添加 MCP 服务",
+    "connector_edit": "编辑连接器",
+    "connector_name": "名称",
+    "connector_url": "MCP 服务地址",
+    "connector_url_placeholder": "https://example.com/mcp",
+    "connector_headers": "请求头（JSON）",
+    "connector_headers_placeholder": "{\"Authorization\": \"Bearer ...\"}",
+    "connector_test": "测试连接",
+    "connector_testing": "正在连接…",
+    "connector_test_ok": "连接成功，发现 {count} 个工具",
+    "connector_test_fail": "连接失败",
+    "connector_save": "保存",
+    "connector_saving": "保存中…",
+    "connector_saved": "已保存",
+    "connector_discovering": "正在发现工具…",
+    "connector_cancel": "取消",
+    "connector_delete": "删除",
+    "connector_enable": "启用",
+    "connector_disable": "停用",
+    "connector_enabled": "已启用",
+    "connector_disabled": "已停用",
+    "connector_tools": "可用工具",
+    "connector_no_tools": "暂无工具",
+    "connector_empty": "还没有外部 MCP 连接器，点「添加 MCP 服务」开始",
+    "connector_tip": "支持 Streamable HTTP / SSE（JSON-RPC 2.0），仅登录用户可用",
+    "connector_tool_count": "{count} 个工具",
+    "connector_last_error": "最近错误",
+    "connector_web_desc": "联网搜索并引用网页信息",
+    "connector_think_desc": "开启深度推理思考",
+    "connector_task_desc": "按步骤自主执行任务",
+    "disclaimer": "内容由 AI 生成，请仔细甄别。",
+    "subtitle": {
+      "default": "对话、文件处理、报表分析、文档写作与产物预览，都在一个工作台完成",
+      "file": "上传文档、表格或图片，让 AI 完成解析、摘要、提取与润色",
+      "report": "上传 CSV / Excel 数据，自动统计字段、洞察趋势并生成报表产物",
+      "writing": "告诉我主题与要求，生成方案、周报、需求文档并导出 Word / Markdown"
+    },
+    "experts": "专家团队",
+    "quick_title": "把文件交给AI",
+    "quick_desc_all": "支持 TXT / MD / CSV / Excel / Word / JSON / 图片，解析后可直接对话、分析与预览",
+    "quick_desc_short": "支持文档与表格，解析后可直接对话、分析与预览",
+    "recent_title": "最近产物",
+    "recent_desc": "AI 生成的文档与报表，可直接预览或下载",
+    "template_title": "让 AI 自动选择模板",
+    "template_desc": "选择场景模板，自动填充提示词并切换对应能力",
+    "mode": {
+      "project": {
+        "label": "项目工作区",
+        "desc": "IDE 式多文件项目开发：维护文件树、跨会话改文件",
+        "placeholder": "描述要开发/修改的内容，例如：给当前项目加一个暗色主题切换，改动相关文件"
+      },
+      "general": {
+        "label": "通用助手",
+        "desc": "问答、搜索与日常任务",
+        "placeholder": "描述你的问题或任务，Enter 发送，Shift + Enter 换行"
+      },
+      "file": {
+        "label": "文件处理",
+        "desc": "上传解析、摘要提取、润色转换",
+        "placeholder": "上传文件或描述需要处理的文件，例如：总结这份合同的关键条款"
+      },
+      "report": {
+        "label": "报表分析",
+        "desc": "Excel/CSV 统计、趋势洞察、报表导出",
+        "placeholder": "上传 CSV/Excel 数据文件，例如：分析销售数据并生成报表"
+      },
+      "writing": {
+        "label": "文档写作",
+        "desc": "方案、周报、需求文档、Word 导出",
+        "placeholder": "描述要写的文档主题、受众与篇幅，例如：写一份项目周报并导出 Word"
+      }
+    },
+    "category": {
+      "general": "通用",
+      "project": "项目开发",
+      "flow": "流程编排",
+      "writing": "文档写作",
+      "report": "报表分析",
+      "file": "文件处理",
+      "planning": "方案规划",
+      "marketing": "营销文案"
+    },
+    "tpl": {
+      "weekly_report": {
+        "title": "项目周报",
+        "desc": "进展 / 数据 / 风险 / 下周计划，一键导出 Word",
+        "prompt": "请帮我写一份项目周报，包含本周进展、关键数据、风险与下周计划，并生成 Word 文档供下载。"
+      },
+      "prd": {
+        "title": "需求文档 PRD",
+        "desc": "背景目标、功能清单、流程与验收标准",
+        "prompt": "请帮我写一份功能需求文档草案，包含背景、目标、功能清单、业务流程与验收标准，并生成 Word 文档。"
+      },
+      "meeting_minutes": {
+        "title": "会议纪要",
+        "desc": "结论、待办事项与责任人自动整理",
+        "prompt": "请帮我整理一份会议纪要，包含会议主题、结论、待办事项（含负责人与时间），并生成 Word 文档。"
+      },
+      "data_report": {
+        "title": "数据报表分析",
+        "desc": "上传 CSV / Excel，自动统计并生成分析报告",
+        "prompt": "请分析我上传的数据文件，说明数据规模、字段统计与主要发现，并生成一份报表产物。"
+      },
+      "sales_summary": {
+        "title": "销售汇总报表",
+        "desc": "按区域/月份汇总，输出 CSV 与结论",
+        "prompt": "请按区域与月份汇总我上传的销售数据，找出增长与下滑原因，输出 CSV 报表和 Markdown 分析结论。"
+      },
+      "excel_file": {
+        "title": "Excel 文件分析",
+        "desc": "多工作表解析、字段统计与异常识别",
+        "prompt": "请解析我上传的 Excel 文件，分析每个字段的统计特征、缺失值与异常值，并给出数据质量建议。"
+      },
+      "file_summary": {
+        "title": "文档摘要",
+        "desc": "长文档、制度、合同快速提炼核心要点",
+        "prompt": "请阅读我上传的文件，提取核心要点并整理成结构化摘要与待办清单。"
+      },
+      "file_rewrite": {
+        "title": "文档润色",
+        "desc": "修正表达、优化结构，输出可交付文稿",
+        "prompt": "请润色我上传文档的内容，使其更专业、条理更清晰，并生成 Markdown 文档供下载。"
+      },
+      "planning": {
+        "title": "方案规划",
+        "desc": "项目方案、活动方案、技术方案结构化成稿",
+        "prompt": "请帮我制定一份完整的项目方案，包含目标、范围、里程碑、资源配置与风险应对，并生成 Word 文档。"
+      },
+      "ppt_outline": {
+        "title": "演示稿大纲",
+        "desc": "汇报 PPT 的章节结构与逐页要点",
+        "prompt": "请为以下主题设计一份汇报演示稿大纲，包含章节结构与每页要点，并生成 Markdown 文档。"
+      },
+      "promo_copy": {
+        "title": "营销文案",
+        "desc": "公众号、活动推广、产品卖点文案",
+        "prompt": "请为以下产品写一篇吸引人的营销推广文案，包含标题、核心卖点与行动号召，适合公众号发布。"
+      },
+      "code_doc": {
+        "title": "接口说明文档",
+        "desc": "接口清单整理为规范 Markdown 文档",
+        "prompt": "请把我提供的接口信息整理成清晰的 Markdown 接口文档，包含请求方式、参数说明、返回示例与错误码。"
+      }
+    }
+  }
+}

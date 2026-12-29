@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS `ai_card` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `user_type` VARCHAR(16) NOT NULL DEFAULT 'member',
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `title` VARCHAR(64) NOT NULL,
+  `icon` VARCHAR(64) NOT NULL DEFAULT '',
+  `agent_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `model_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `prompt` TEXT NOT NULL,
+  `schedule_cron` VARCHAR(64) NOT NULL,
+  `output_type` VARCHAR(16) NOT NULL DEFAULT 'markdown',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'enabled',
+  `fail_count` TINYINT NOT NULL DEFAULT 0,
+  `next_run_at` BIGINT NULL,
+  `last_run_at` BIGINT NULL,
+  `last_run_status` VARCHAR(16) NOT NULL DEFAULT '',
+  `last_run_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` BIGINT NULL,
+  `updated_at` BIGINT NULL,
+  `deleted_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  KEY `idx_ai_card_owner` (`tenant_id`, `user_type`, `user_id`, `deleted_at`),
+  KEY `idx_ai_card_due` (`status`, `next_run_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_card_run` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `card_id` BIGINT UNSIGNED NOT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'queued',
+  `scheduled_at` BIGINT NULL,
+  `started_at` BIGINT NULL,
+  `finished_at` BIGINT NULL,
+  `output` LONGTEXT NULL,
+  `error_msg` VARCHAR(500) NOT NULL DEFAULT '',
+  `prompt_tokens` INT NOT NULL DEFAULT 0,
+  `completion_tokens` INT NOT NULL DEFAULT 0,
+  `created_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  KEY `idx_ai_card_run` (`card_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

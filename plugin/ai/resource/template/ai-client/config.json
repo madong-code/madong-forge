@@ -1,0 +1,14 @@
+{
+  "mode": "standalone",
+  "serverUrl": "http://127.0.0.1:8500",
+  "devServerUrl": "http://127.0.0.1:5173",
+  "window": {
+    "width": 1280,
+    "height": 820,
+    "minWidth": 960,
+    "minHeight": 640
+  },
+  "tray": true,
+  "globalShortcut": "Alt+Space",
+  "openExternalInBrowser": true
+}

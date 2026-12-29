@@ -1,0 +1,41 @@
+[
+    {
+        "id": "7000000000000000055",
+        "code": "office_team",
+        "name_json": "{\"zh-CN\":\"办公助手团\",\"en-US\":\"Office Team\"}",
+        "desc_json": "{\"zh-CN\":\"文档写作、会议纪要与日常办公协作\",\"en-US\":\"Writing, meeting notes and daily office work\"}",
+        "icon": "Sparkles",
+        "member_codes_json": "[\"general\",\"writer\"]",
+        "priority": 10,
+        "status": 1,
+        "is_system": 1,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000056",
+        "code": "engineering_team",
+        "name_json": "{\"zh-CN\":\"研发工程团\",\"en-US\":\"Engineering Team\"}",
+        "desc_json": "{\"zh-CN\":\"项目工作区、代码分析与技术文档\",\"en-US\":\"Project workspace, code analysis and technical docs\"}",
+        "icon": "FolderGit2",
+        "member_codes_json": "[\"general\",\"research\"]",
+        "priority": 20,
+        "status": 1,
+        "is_system": 1,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000057",
+        "code": "analysis_team",
+        "name_json": "{\"zh-CN\":\"数据分析团\",\"en-US\":\"Analysis Team\"}",
+        "desc_json": "{\"zh-CN\":\"资料检索、数据分析与调研报告\",\"en-US\":\"Research, data analysis and insight reports\"}",
+        "icon": "BarChart3",
+        "member_codes_json": "[\"research\",\"knowledge_qa\"]",
+        "priority": 30,
+        "status": 1,
+        "is_system": 1,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    }
+]

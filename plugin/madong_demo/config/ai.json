@@ -1,0 +1,7 @@
+{
+  "mcp": {
+    "allow": [
+      "demo_notes_count"
+    ]
+  }
+}

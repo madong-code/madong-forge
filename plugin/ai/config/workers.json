@@ -1,0 +1,27 @@
+{
+  "ai-ws": {
+    "path": "/ws/ai",
+    "enabled": true,
+    "count": 1
+  },
+  "ai-agent-worker": {
+    "queue": "ai:agent",
+    "count": 2,
+    "heartbeat_name": "agent-worker"
+  },
+  "ai-flow-worker": {
+    "queue": "ai:flow",
+    "count": 1,
+    "heartbeat_name": "flow-worker"
+  },
+  "ai-sandbox-worker": {
+    "queue": "ai:sandbox",
+    "count": 1,
+    "heartbeat_name": "sandbox-worker"
+  },
+  "ai-scheduler": {
+    "enabled": true,
+    "count": 1,
+    "interval_s": 5
+  }
+}

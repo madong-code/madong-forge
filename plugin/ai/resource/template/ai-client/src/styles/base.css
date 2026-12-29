@@ -1,0 +1,185 @@
+:root {
+  --lk-bg: #f7f8fa;
+  --lk-surface: #ffffff;
+  --lk-surface-alt: #f3f4f8;
+  --lk-sidebar-bg: #fafafc;
+  --lk-border: #e8eaf1;
+  --lk-text: #1e2433;
+  --lk-text-soft: #4b5568;
+  --lk-text-muted: #8a93a6;
+  --lk-accent: #6366f1;
+  --lk-disabled: #c7cad9;
+  --el-color-primary: #6366f1;
+  --el-color-primary-light-3: #8b8ff5;
+  --el-color-primary-light-5: #a5a8f8;
+  --el-color-primary-light-7: #c7c9fb;
+  --el-color-primary-light-8: #d8dafc;
+  --el-color-primary-light-9: #eef0fe;
+  --el-color-primary-dark-2: #5558e8;
+}
+
+html.dark {
+  --lk-bg: #10121a;
+  --lk-surface: #171a24;
+  --lk-surface-alt: #1e2230;
+  --lk-sidebar-bg: #131620;
+  --lk-border: #2a2f40;
+  --lk-text: #e8eaf2;
+  --lk-text-soft: #b7bdcd;
+  --lk-text-muted: #7e869b;
+  --lk-disabled: #3a4054;
+}
+
+html[data-lk-accent="blue"],
+html[data-lk-accent="blue"] .lk-workbench,
+html[data-lk-accent="blue"] body.ai-theme {
+  --lk-accent: #2563eb;
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #5b8af0;
+  --el-color-primary-light-5: #8fb0f5;
+  --el-color-primary-light-7: #c5d8fa;
+  --el-color-primary-light-8: #dae6fc;
+  --el-color-primary-light-9: #edf3fe;
+  --el-color-primary-dark-2: #1d4ed8;
+}
+
+html[data-lk-accent="violet"],
+html[data-lk-accent="violet"] .lk-workbench,
+html[data-lk-accent="violet"] body.ai-theme {
+  --lk-accent: #8b5cf6;
+  --el-color-primary: #8b5cf6;
+  --el-color-primary-light-3: #a682f8;
+  --el-color-primary-light-5: #bfa9fa;
+  --el-color-primary-light-7: #d9cdfc;
+  --el-color-primary-light-8: #e8e0fd;
+  --el-color-primary-light-9: #f4effe;
+  --el-color-primary-dark-2: #7c3aed;
+}
+
+html[data-lk-accent="emerald"],
+html[data-lk-accent="emerald"] .lk-workbench,
+html[data-lk-accent="emerald"] body.ai-theme {
+  --lk-accent: #10b981;
+  --el-color-primary: #10b981;
+  --el-color-primary-light-3: #4ecda2;
+  --el-color-primary-light-5: #84dcc0;
+  --el-color-primary-light-7: #b9eadd;
+  --el-color-primary-light-8: #d2f1e8;
+  --el-color-primary-light-9: #e8f8f3;
+  --el-color-primary-dark-2: #059669;
+}
+
+html[data-lk-accent="rose"],
+html[data-lk-accent="rose"] .lk-workbench,
+html[data-lk-accent="rose"] body.ai-theme {
+  --lk-accent: #f43f5e;
+  --el-color-primary: #f43f5e;
+  --el-color-primary-light-3: #f77a90;
+  --el-color-primary-light-5: #faa0af;
+  --el-color-primary-light-7: #fcc5cf;
+  --el-color-primary-light-8: #fdd8df;
+  --el-color-primary-light-9: #feecef;
+  --el-color-primary-dark-2: #e11d48;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--lk-bg);
+  color: var(--lk-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: var(--lk-accent);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: rgb(100 116 139 / 22%);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(100 116 139 / 38%);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 设置页共用样式 */
+.lk-settings-input,
+.lk-settings-textarea,
+.lk-settings-select {
+  width: 100%;
+  border: 1px solid var(--lk-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--lk-surface);
+  color: var(--lk-text);
+  font-size: 13px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.lk-settings-input,
+.lk-settings-select {
+  height: 38px;
+  padding: 0 12px;
+}
+
+.lk-settings-textarea {
+  min-height: 92px;
+  padding: 10px 12px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.lk-settings-input:focus,
+.lk-settings-textarea:focus,
+.lk-settings-select:focus {
+  border-color: var(--lk-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lk-accent) 14%, transparent);
+}
+
+.lk-settings-input:disabled,
+.lk-settings-input[readonly] {
+  background: var(--lk-surface-alt);
+  color: var(--lk-text-muted);
+  cursor: not-allowed;
+}
+
+.lk-brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}

@@ -1,0 +1,20 @@
+[
+    {
+        "id": "7000000000000000092",
+        "name": "Ai助手使用手册（示例）",
+        "code": "demo_handbook",
+        "description": "安装自带的示例知识库：完整介绍 AI助手工作台、对话与专家、任务与产物、项目工作区、知识检索、工具确认、编排卡片与后台配置。",
+        "owner_type": "system",
+        "owner_id": 0,
+        "scope": "public",
+        "chunk_size": 600,
+        "chunk_overlap": 80,
+        "vector_collection": "",
+        "doc_count": 9,
+        "chunk_count": 9,
+        "total_chars": 4018,
+        "status": 1,
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    }
+]

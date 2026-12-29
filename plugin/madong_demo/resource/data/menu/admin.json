@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Go 示例插件",
+    "code": "plugin:madong_demo",
+    "path": "/madong-demo",
+    "component": "BasicLayout",
+    "icon": "ant-design:appstore-outlined",
+    "type": 1,
+    "sort": 99,
+    "children": [
+      {
+        "name": "示例便签",
+        "code": "plugin:madong_demo:list",
+        "path": "/madong-demo/notes",
+        "component": "/madong_demo/views/madong_demo/index",
+        "icon": "ant-design:file-text-outlined",
+        "type": 2,
+        "children": [
+          {
+            "name": "新增便签",
+            "code": "plugin:madong_demo:create",
+            "type": 3
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "key": "madong_demo",
+  "title": "Go 示例插件",
+  "description": "madong Go 后端示例插件：演示四层结构、Go 版安装/卸载迁移、后台菜单、模板落盘、多语言与编译期扩展注册。",
+  "author": "madong",
+  "version": "1.0.0",
+  "type": "madong:app",
+  "icon": "/upload/avatar/202612/5ee92389fb88696f714fe8544a154a62.png",
+  "cover": "/upload/avatar/202612/8cd34a288c5d114524e09a045b3e2091.png",
+  "support_app": null,
+  "template": {
+    "admin": "template/admin/src/plugin",
+    "web": "template/web/app/plugin"
+  },
+  "resource": {},
+  "require": {
+    "composer": null,
+    "plugins": null
+  },
+  "npm_require": {
+    "admin": null,
+    "web": null,
+    "common": null
+  },
+  "uninstall": {
+    "drop_tables": true,
+    "remove_dependencies": true,
+    "undeletable": false,
+    "remove_upload": null
+  }
+}

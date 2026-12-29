@@ -1,0 +1,30 @@
+[
+    {
+        "id": "7000000000000000069",
+        "name": "资料摘要流水线",
+        "description": "上传资料 → 摘要生成 → 结束（示例模板，默认停用）",
+        "category": "sample",
+        "is_template": 1,
+        "template_key": "flow.summary",
+        "icon": "GitBranch",
+        "graph_json": "{\"nodes\":[{\"type\":\"start\",\"id\":\"start\",\"name\":\"开始\",\"config\":[]},{\"type\":\"llm\",\"id\":\"llm\",\"name\":\"生成摘要\",\"config\":{\"prompt\":\"请总结输入资料的要点并输出结构化摘要。\"}},{\"type\":\"end\",\"id\":\"end\",\"name\":\"结束\",\"config\":[]}],\"edges\":[{\"source\":\"start\",\"target\":\"llm\",\"sourceHandle\":\"out\"},{\"source\":\"llm\",\"target\":\"end\",\"sourceHandle\":\"out\"}]}",
+        "version": 1,
+        "status": "disabled",
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    },
+    {
+        "id": "7000000000000000070",
+        "name": "报表生成流水线",
+        "description": "输入数据 → 分析生成报表 → 结束（示例模板，默认停用）",
+        "category": "sample",
+        "is_template": 1,
+        "template_key": "flow.report",
+        "icon": "GitBranch",
+        "graph_json": "{\"nodes\":[{\"type\":\"start\",\"id\":\"start\",\"name\":\"开始\",\"config\":[]},{\"type\":\"llm\",\"id\":\"llm\",\"name\":\"生成摘要\",\"config\":{\"prompt\":\"请分析输入数据，输出指标概览、主要发现与建议。\"}},{\"type\":\"end\",\"id\":\"end\",\"name\":\"结束\",\"config\":[]}],\"edges\":[{\"source\":\"start\",\"target\":\"llm\",\"sourceHandle\":\"out\"},{\"source\":\"llm\",\"target\":\"end\",\"sourceHandle\":\"out\"}]}",
+        "version": 1,
+        "status": "disabled",
+        "created_at": 1798449027,
+        "updated_at": 1798449027
+    }
+]

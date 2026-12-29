@@ -1,0 +1,61 @@
+CREATE TABLE IF NOT EXISTS `ai_provider` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `name` VARCHAR(64) NOT NULL,
+  `protocol` VARCHAR(24) NOT NULL DEFAULT 'openai',
+  `base_url` VARCHAR(255) NOT NULL,
+  `api_key_cipher` TEXT NULL,
+  `api_key_mask` VARCHAR(32) NOT NULL DEFAULT '',
+  `extra_headers_json` TEXT NULL,
+  `timeout_seconds` INT NOT NULL DEFAULT 120,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `sort` INT NOT NULL DEFAULT 0,
+  `remark` VARCHAR(255) NULL,
+  `created_at` BIGINT NULL,
+  `updated_at` BIGINT NULL,
+  `deleted_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  KEY `idx_ai_provider_status` (`status`, `sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_model` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `provider_id` BIGINT UNSIGNED NOT NULL,
+  `name` VARCHAR(64) NOT NULL,
+  `model_code` VARCHAR(128) NOT NULL,
+  `capabilities_json` TEXT NOT NULL,
+  `context_window` INT NOT NULL DEFAULT 32000,
+  `max_output` INT NOT NULL DEFAULT 4096,
+  `temperature` DECIMAL(4, 2) NOT NULL DEFAULT 0.70,
+  `top_p` DECIMAL(4, 2) NOT NULL DEFAULT 1.00,
+  `price_input` DECIMAL(12, 6) NOT NULL DEFAULT 0,
+  `price_output` DECIMAL(12, 6) NOT NULL DEFAULT 0,
+  `rpm_limit` INT NOT NULL DEFAULT 0,
+  `allow_web` TINYINT NOT NULL DEFAULT 1,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `is_default` TINYINT NOT NULL DEFAULT 0,
+  `sort` INT NOT NULL DEFAULT 0,
+  `remark` VARCHAR(255) NULL,
+  `created_at` BIGINT NULL,
+  `updated_at` BIGINT NULL,
+  `deleted_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  KEY `idx_ai_model_provider` (`provider_id`),
+  KEY `idx_ai_model_status` (`status`, `sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ai_scene_model` (
+  `id` BIGINT NOT NULL PRIMARY KEY,
+  `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `scene` VARCHAR(32) NOT NULL,
+  `model_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` BIGINT NULL,
+  `updated_at` BIGINT NULL,
+  `deleted_at` BIGINT NULL,
+  `created_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_by` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  UNIQUE KEY `uk_ai_scene_model` (`tenant_id`, `scene`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

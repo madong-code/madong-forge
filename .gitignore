@@ -15,12 +15,15 @@
 /apps.exe
 /madong.exe
 /madong.exe~
+/madong.*.exe~
 /config.local.json
 # 插件包由插件管理器分发（安装/卸载由插件引擎负责），不随主仓库管理；
 # 保留 plugin 独立 Go 子模块定义，保证 go.work 与构建链路可用。
 /plugin/*
 !/plugin/go.mod
 !/plugin/go.sum
+!/plugin/ai/
+!/plugin/madong_demo/
 # 测试脚本不随主仓库管理，仅保留框架测试入口与 golden 夹具。
 /tests/*
 !/tests/tests.go

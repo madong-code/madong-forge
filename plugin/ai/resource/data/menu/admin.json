@@ -1,0 +1,342 @@
+[
+    {
+        "name": "AI助手",
+        "code": "ai",
+        "path": "/ai",
+        "icon": "ant-design:robot-outlined",
+        "redirect": "/ai/assistant",
+        "type": 1,
+        "sort": 900,
+        "is_show": 1,
+        "enabled": 1,
+        "is_affix": 0,
+        "is_sync": 1,
+        "children": [
+            {
+                "name": "AI助手",
+                "code": "ai:assistant:use",
+                "path": "/ai/assistant",
+                "component": "ai/views/assistant/index",
+                "icon": "ant-design:message-outlined",
+                "type": 2,
+                "sort": 10,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "删除会话",
+                        "code": "ai:assistant:delete",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            },
+            {
+                "name": "任务编排",
+                "code": "ai:flow:list",
+                "path": "/ai/orchestration",
+                "component": "ai/views/flow/list/index",
+                "icon": "ant-design:deployment-unit-outlined",
+                "type": 2,
+                "sort": 20,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "新增",
+                        "code": "ai:flow:create",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "编辑",
+                        "code": "ai:flow:update",
+                        "type": 3,
+                        "sort": 20,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "删除",
+                        "code": "ai:flow:delete",
+                        "type": 3,
+                        "sort": 30,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "发布",
+                        "code": "ai:flow:publish",
+                        "type": 3,
+                        "sort": 40,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "运行",
+                        "code": "ai:flow:run",
+                        "type": 3,
+                        "sort": 50,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            },
+            {
+                "name": "流程设计器",
+                "code": "ai:flow:design",
+                "path": "/ai/orchestration/design",
+                "component": "ai/views/flow/design/index",
+                "type": 2,
+                "sort": 25,
+                "is_show": 0,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1
+            },
+            {
+                "name": "专家管理",
+                "code": "ai:agent:list",
+                "path": "/ai/agent",
+                "component": "ai/views/agent/index",
+                "icon": "ant-design:user-switch-outlined",
+                "type": 2,
+                "sort": 30,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "新增",
+                        "code": "ai:agent:create",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "编辑",
+                        "code": "ai:agent:update",
+                        "type": 3,
+                        "sort": 20,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "删除",
+                        "code": "ai:agent:delete",
+                        "type": 3,
+                        "sort": 30,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            },
+            {
+                "name": "知识库",
+                "code": "ai:knowledge:list",
+                "path": "/ai/knowledge",
+                "component": "ai/views/knowledge/index",
+                "icon": "ant-design:book-outlined",
+                "type": 2,
+                "sort": 40,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "新增",
+                        "code": "ai:knowledge:create",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "编辑",
+                        "code": "ai:knowledge:update",
+                        "type": 3,
+                        "sort": 20,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "删除",
+                        "code": "ai:knowledge:delete",
+                        "type": 3,
+                        "sort": 30,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            },
+            {
+                "name": "工具与命令",
+                "code": "ai:tool:list",
+                "path": "/ai/tool",
+                "component": "ai/views/tool/index",
+                "icon": "ant-design:tool-outlined",
+                "type": 2,
+                "sort": 50,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "更新",
+                        "code": "ai:tool:update",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "测试",
+                        "code": "ai:tool:test",
+                        "type": 3,
+                        "sort": 20,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            },
+            {
+                "name": "模型管理",
+                "code": "ai:model:list",
+                "path": "/ai/model",
+                "component": "ai/views/model/index",
+                "icon": "ant-design:deployment-unit-outlined",
+                "type": 2,
+                "sort": 60,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "新增",
+                        "code": "ai:model:create",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "编辑",
+                        "code": "ai:model:update",
+                        "type": 3,
+                        "sort": 20,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "删除",
+                        "code": "ai:model:delete",
+                        "type": 3,
+                        "sort": 30,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    },
+                    {
+                        "name": "连通性测试",
+                        "code": "ai:model:test",
+                        "type": 3,
+                        "sort": 40,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            },
+            {
+                "name": "用量统计",
+                "code": "ai:usage:list",
+                "path": "/ai/usage",
+                "component": "ai/views/usage/index",
+                "icon": "ant-design:bar-chart-outlined",
+                "type": 2,
+                "sort": 70,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1
+            },
+            {
+                "name": "操作审计",
+                "code": "ai:audit:list",
+                "path": "/ai/audit",
+                "component": "ai/views/audit/index",
+                "icon": "ant-design:audit-outlined",
+                "type": 2,
+                "sort": 80,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "删除日志",
+                        "code": "ai:audit:delete",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            },
+            {
+                "name": "参数设置",
+                "code": "ai:setting:read",
+                "path": "/ai/setting",
+                "component": "ai/views/setting/index",
+                "icon": "ant-design:setting-outlined",
+                "type": 2,
+                "sort": 90,
+                "is_show": 1,
+                "enabled": 1,
+                "is_affix": 0,
+                "is_sync": 1,
+                "children": [
+                    {
+                        "name": "保存设置",
+                        "code": "ai:setting:update",
+                        "type": 3,
+                        "sort": 10,
+                        "is_show": 1,
+                        "enabled": 1,
+                        "is_sync": 1
+                    }
+                ]
+            }
+        ]
+    }
+]
