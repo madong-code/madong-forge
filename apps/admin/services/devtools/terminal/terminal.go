@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"go.laravel.com/db"
+	"madong/config"
 	"madong/core/foundation/snowflake"
 	"os"
 	"os/exec"
@@ -33,13 +34,15 @@ const (
 // reaches a shell; only catalog keys and a known package-manager token are
 // substituted into a fixed template.
 type commandSpec struct {
-	Key         string
-	Name        string
-	Group       string
-	Description string
-	Args        []string // fixed argv (nil when PMOp is used)
-	PMOp        string   // install / build, resolved through pmTemplates
-	Cwd         string   // {backend_root} or {project_root}/...
+	Key         string   `json:"key,omitempty"`
+	Name        string   `json:"name"`
+	Group       string   `json:"group"`
+	Description string   `json:"description"`
+	Args        []string `json:"args,omitempty"`         // fixed argv (nil when PMOp is used)
+	WindowsArgs []string `json:"windows_args,omitempty"` // optional Windows argv override
+	UnixArgs    []string `json:"unix_args,omitempty"`    // optional non-Windows argv override
+	PMOp        string   `json:"pm_op,omitempty"`        // install / build, resolved through pmTemplates
+	Cwd         string   `json:"cwd"`                    // {backend_root} or {project_root}/...
 }
 
 // pmTemplates maps a known package manager + operation to a fixed argv vector.
@@ -66,11 +69,188 @@ var pmTemplates = map[string]map[string][]string{
 	},
 }
 
-// catalog is the complete set of commands this Go backend may execute.
-// It intentionally has no PHP/Composer commands: server commands invoke the
-// Go toolchain and this project's CLI, front-end commands invoke the configured
-// Node package manager against the shared admin template.
-var catalog = buildCatalog()
+// The command catalog, extra PATH entries and toolbar groups are loaded from
+// backend/config/terminal.json (the Go counterpart of PHP config/terminal.php),
+// so new commands and toolchain paths can be added without changing Go code.
+// Built-in defaults apply when the file is absent or malformed.
+var staticTerminal = loadStaticTerminal()
+var (
+	catalog       = staticTerminal.Commands
+	extraPaths    = staticTerminal.ExtraPaths
+	commandGroups = staticTerminal.Groups
+)
+
+// staticTerminalData is the parsed backend/config/terminal.json.
+type staticTerminalData struct {
+	Commands   map[string]commandSpec
+	ExtraPaths []string
+	Groups     []commandGroup
+	Defaults   Config
+}
+
+type rawStaticTerminal struct {
+	Enabled           *bool                        `json:"enabled"`
+	NpmPackageManager string                       `json:"npm_package_manager"`
+	NpmRegistry       string                       `json:"npm_registry"`
+	ExtraPath         *[]string                    `json:"extra_path"`
+	PackageManagers   map[string]map[string]string `json:"package_managers"`
+	Execution         struct {
+		Timeout int `json:"timeout"`
+	} `json:"execution"`
+	Registries       map[string]any         `json:"registries"`
+	FrontendPrograms any                    `json:"frontend_programs"`
+	Commands         map[string]commandSpec `json:"commands"`
+	CommandGroups    []commandGroup         `json:"command_groups"`
+}
+
+// loadStaticTerminal reads backend/config/terminal.json (the Go counterpart of
+// PHP config/terminal.php). Missing or malformed files fall back to the built-in
+// catalog so the terminal still works in binary-only deployments.
+func loadStaticTerminal() staticTerminalData {
+	defaults := staticTerminalData{
+		Commands:   buildCatalog(),
+		ExtraPaths: []string{"{project_root}/.tools/go/bin"},
+		Groups:     defaultGroups(),
+		Defaults:   builtinConfigDefaults(),
+	}
+	path := findTerminalConfigPath()
+	if path == "" {
+		return defaults
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return defaults
+	}
+	var parsed rawStaticTerminal
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return defaults
+	}
+
+	out := staticTerminalData{
+		Commands:   make(map[string]commandSpec),
+		Groups:     parsed.CommandGroups,
+		Defaults:   defaults.Defaults,
+		ExtraPaths: defaults.ExtraPaths,
+	}
+	if parsed.ExtraPath != nil {
+		out.ExtraPaths = append([]string(nil), (*parsed.ExtraPath)...)
+	}
+	if parsed.Enabled != nil {
+		out.Defaults.Enabled = *parsed.Enabled
+	}
+	if parsed.NpmPackageManager != "" {
+		out.Defaults.NpmPackageManager = parsed.NpmPackageManager
+	}
+	if parsed.NpmRegistry != "" {
+		out.Defaults.NpmRegistry = parsed.NpmRegistry
+	}
+	if len(parsed.PackageManagers) > 0 {
+		out.Defaults.PackageManagers = parsed.PackageManagers
+	}
+	if parsed.Execution.Timeout > 0 {
+		out.Defaults.Timeout = parsed.Execution.Timeout
+	}
+	if len(parsed.Registries) > 0 {
+		out.Defaults.Registries = parsed.Registries
+	}
+	if parsed.FrontendPrograms != nil {
+		out.Defaults.FrontendPrograms = parsed.FrontendPrograms
+	}
+
+	for key, spec := range parsed.Commands {
+		if strings.TrimSpace(key) == "" || strings.TrimSpace(spec.Cwd) == "" {
+			continue
+		}
+		if runtime.GOOS == "windows" && len(spec.WindowsArgs) > 0 {
+			spec.Args = spec.WindowsArgs
+		} else if runtime.GOOS != "windows" && len(spec.UnixArgs) > 0 {
+			spec.Args = spec.UnixArgs
+		}
+		if len(spec.Args) == 0 && spec.PMOp == "" {
+			continue
+		}
+		if spec.PMOp != "" {
+			valid := false
+			for _, ops := range pmTemplates {
+				if _, ok := ops[spec.PMOp]; ok {
+					valid = true
+					break
+				}
+			}
+			if !valid {
+				continue
+			}
+		}
+		if spec.Group == "" {
+			spec.Group = "custom"
+		}
+		if spec.Name == "" {
+			spec.Name = key
+		}
+		if spec.Description == "" {
+			spec.Description = spec.Name
+		}
+		spec.Key = key
+		out.Commands[key] = spec
+	}
+	if len(out.Commands) == 0 {
+		return defaults
+	}
+	if len(out.Groups) == 0 {
+		out.Groups = defaults.Groups
+	}
+	return out
+}
+
+// findTerminalConfigPath locates config/terminal.json from the configured
+// backend root or by walking up from the current working directory.
+func findTerminalConfigPath() string {
+	if cfg := config.Get(); cfg != nil && cfg.BasePath != "" {
+		candidate := cfg.Abs("config/terminal.json")
+		if isTerminalConfig(candidate) {
+			return candidate
+		}
+	}
+	if dir, err := os.Getwd(); err == nil {
+		for cur := dir; ; cur = filepath.Dir(cur) {
+			candidate := filepath.Join(cur, "config", "terminal.json")
+			if isTerminalConfig(candidate) {
+				return candidate
+			}
+			if filepath.Dir(cur) == cur {
+				break
+			}
+		}
+	}
+	return ""
+}
+
+func isTerminalConfig(path string) bool {
+	if _, err := os.Stat(path); err != nil {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(filepath.Dir(path), "app.json"))
+	return err == nil
+}
+
+func builtinConfigDefaults() Config {
+	return Config{
+		Enabled:           true,
+		NpmPackageManager: "pnpm",
+		NpmRegistry:       "npm",
+		Timeout:           300,
+		PackageManagers: map[string]map[string]string{
+			"npm":  {"name": "NPM", "install": "npm install", "build": "npm run build", "check": "npm --version"},
+			"cnpm": {"name": "CNPM", "install": "cnpm install", "build": "cnpm run build", "check": "cnpm --version"},
+			"pnpm": {"name": "PNPM", "install": "pnpm install", "build": "pnpm run build", "check": "pnpm --version"},
+			"yarn": {"name": "YARN", "install": "yarn install", "build": "yarn build", "check": "yarn --version"},
+		},
+		FrontendPrograms: []any{},
+		Registries: map[string]any{
+			"npm": map[string]string{"npm": "https://registry.npmjs.org/", "taobao": "https://registry.npmmirror.com/", "current": "npm"},
+		},
+	}
+}
 
 func buildCatalog() map[string]commandSpec {
 	specs := []commandSpec{
@@ -145,23 +325,9 @@ func defaultConfig() Config {
 	}
 	sort.Strings(keys)
 
-	return Config{
-		Enabled:           true,
-		NpmPackageManager: "pnpm",
-		NpmRegistry:       "npm",
-		Timeout:           300,
-		Whitelist:         keys,
-		PackageManagers: map[string]map[string]string{
-			"npm":  {"name": "NPM", "install": "npm install", "build": "npm run build", "check": "npm --version"},
-			"cnpm": {"name": "CNPM", "install": "cnpm install", "build": "cnpm run build", "check": "cnpm --version"},
-			"pnpm": {"name": "PNPM", "install": "pnpm install", "build": "pnpm run build", "check": "pnpm --version"},
-			"yarn": {"name": "YARN", "install": "yarn install", "build": "yarn build", "check": "yarn --version"},
-		},
-		FrontendPrograms: []any{},
-		Registries: map[string]any{
-			"npm": map[string]string{"npm": "https://registry.npmjs.org/", "taobao": "https://registry.npmmirror.com/", "current": "npm"},
-		},
-	}
+	cfg := staticTerminal.Defaults
+	cfg.Whitelist = keys
+	return cfg
 }
 
 // LoadConfig reads the persisted terminal config, falling back to defaults.
@@ -192,14 +358,23 @@ func LoadConfig(ctx context.Context) (Config, error) {
 	if cfg.NpmPackageManager == "" {
 		cfg.NpmPackageManager = defaultConfig().NpmPackageManager
 	}
-	// A whitelist persisted by an older catalog (PHP/Composer keys) must not
-	// hide the current Go command set; reset only when stale keys are present.
+	// Commands added to config/terminal.json must become available even when
+	// sys_config already holds a whitelist snapshot from an earlier catalog.
+	seen := make(map[string]bool, len(cfg.Whitelist))
+	keys := make([]string, 0, len(catalog))
 	for _, key := range cfg.Whitelist {
-		if _, ok := catalog[key]; !ok {
-			cfg.Whitelist = defaultConfig().Whitelist
-			break
+		if _, ok := catalog[key]; ok && !seen[key] {
+			seen[key] = true
+			keys = append(keys, key)
 		}
 	}
+	for key := range catalog {
+		if !seen[key] {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	cfg.Whitelist = keys
 
 	return cfg, nil
 }
@@ -247,30 +422,34 @@ func SaveConfig(ctx context.Context, uid int64, bindBody func() (map[string]any,
 	return saveConfig(ctx, cfg, uid)
 }
 
-// commandGroups defines the terminal toolbar for the shared admin frontend.
+type commandGroup struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Icon     string   `json:"icon"`
+	Commands []string `json:"commands"`
+}
+
+// defaultGroups defines the terminal toolbar for the shared admin frontend.
 // The four group ids/icons match the shared template; command keys are Go-native.
-var commandGroups = []struct {
-	ID       string
-	Name     string
-	Icon     string
-	Commands []string
-}{
-	{
-		ID: "test", Name: "测试", Icon: "ant-design:code-outlined",
-		Commands: []string{"check.go", "check.node", "check.npm", "check.pnpm"},
-	},
-	{
-		ID: "install", Name: "安装依赖", Icon: "ant-design:download-outlined",
-		Commands: []string{"install.server", "install.admin"},
-	},
-	{
-		ID: "build", Name: "重新发布", Icon: "ant-design:tag-outlined",
-		Commands: []string{"build.server", "build.admin"},
-	},
-	{
-		ID: "custom", Name: "自定义命令", Icon: "ant-design:code-square-outlined",
-		Commands: []string{"custom.test", "custom.list-files", "migrate.status", "cache.clear", "lang.check"},
-	},
+func defaultGroups() []commandGroup {
+	return []commandGroup{
+		{
+			ID: "test", Name: "测试", Icon: "ant-design:code-outlined",
+			Commands: []string{"check.go", "check.node", "check.npm", "check.pnpm"},
+		},
+		{
+			ID: "install", Name: "安装依赖", Icon: "ant-design:download-outlined",
+			Commands: []string{"install.server", "install.admin"},
+		},
+		{
+			ID: "build", Name: "重新发布", Icon: "ant-design:tag-outlined",
+			Commands: []string{"build.server", "build.admin"},
+		},
+		{
+			ID: "custom", Name: "自定义命令", Icon: "ant-design:code-square-outlined",
+			Commands: []string{"custom.test", "custom.list-files", "migrate.status", "cache.clear", "lang.check"},
+		},
+	}
 }
 
 // Commands answers GET /terminal/commands with the whitelisted catalog
@@ -309,12 +488,13 @@ func Commands(ctx context.Context) ([]map[string]any, error) {
 
 // Resolved is a concrete, safe command ready to execute.
 type Resolved struct {
-	Key     string
-	Name    string
-	Display string
-	Args    []string
-	Dir     string
-	Timeout time.Duration
+	Key       string
+	Name      string
+	Display   string
+	Args      []string
+	Dir       string
+	ExtraPath string // toolchain directory appended to PATH for child processes
+	Timeout   time.Duration
 }
 
 // Resolve validates a command key (including the frontend's optional
@@ -356,16 +536,31 @@ func Resolve(ctx context.Context, key, backendRoot string) (Resolved, error) {
 	}
 	backendRoot = filepath.Clean(backendRoot)
 	projectRoot := filepath.Dir(backendRoot)
-	dir := strings.NewReplacer(
+	replacer := strings.NewReplacer(
 		"{backend_root}", backendRoot,
 		"{project_root}", projectRoot,
-	).Replace(spec.Cwd)
-	dir = filepath.FromSlash(dir)
+	)
+	dir := filepath.FromSlash(replacer.Replace(spec.Cwd))
 
 	info, err := os.Stat(dir)
 	if err != nil || !info.IsDir() {
 		return Resolved{}, fmt.Errorf("工作目录不存在: %s", dir)
 	}
+
+	// Configured extra_path entries are added to the child process PATH. Any
+	// directory that does not exist is ignored, so toolchains are optional.
+	extraDirs := make([]string, 0, len(extraPaths))
+	for _, entry := range extraPaths {
+		expanded := filepath.FromSlash(replacer.Replace(strings.TrimSpace(entry)))
+		if expanded == "" || !filepath.IsAbs(expanded) {
+			continue
+		}
+		if info, statErr := os.Stat(expanded); statErr == nil && info.IsDir() {
+			extraDirs = append(extraDirs, expanded)
+		}
+	}
+	extraPath := strings.Join(extraDirs, string(os.PathListSeparator))
+	args = resolveBinaryInExtraPath(args, extraDirs)
 
 	timeout := time.Duration(cfg.Timeout) * time.Second
 	if timeout <= 0 || timeout > execTimeout {
@@ -373,13 +568,38 @@ func Resolve(ctx context.Context, key, backendRoot string) (Resolved, error) {
 	}
 
 	return Resolved{
-		Key:     baseKey,
-		Name:    spec.Name,
-		Display: strings.Join(args, " "),
-		Args:    args,
-		Dir:     dir,
-		Timeout: timeout,
+		Key:       baseKey,
+		Name:      spec.Name,
+		Display:   strings.Join(args, " "),
+		Args:      args,
+		Dir:       dir,
+		ExtraPath: extraPath,
+		Timeout:   timeout,
 	}, nil
+}
+
+// resolveBinaryInExtraPath resolves the executable against configured extra
+// directories when it is not already on the inherited PATH. Go's exec.Command
+// uses the parent PATH for LookPath, so cmd.Env alone cannot find the binary.
+func resolveBinaryInExtraPath(args, extraDirs []string) []string {
+	if len(args) == 0 || len(extraDirs) == 0 {
+		return args
+	}
+	if _, err := exec.LookPath(args[0]); err == nil {
+		return args
+	}
+	out := append([]string(nil), args...)
+	for _, dir := range extraDirs {
+		candidate := filepath.Join(dir, args[0])
+		if runtime.GOOS == "windows" && filepath.Ext(candidate) == "" {
+			candidate += ".exe"
+		}
+		if info, statErr := os.Stat(candidate); statErr == nil && !info.IsDir() {
+			out[0] = candidate
+			break
+		}
+	}
+	return out
 }
 
 func stripPackageManagerSuffix(key string, cfg Config) string {
@@ -425,6 +645,7 @@ func ExecuteResolved(ctx context.Context, resolved Resolved, sink OutputSink) (E
 
 	cmd := exec.CommandContext(runCtx, resolved.Args[0], resolved.Args[1:]...)
 	cmd.Dir = resolved.Dir
+	cmd.Env = withPathEnv(resolved.ExtraPath)
 
 	var mu sync.Mutex
 	var buf bytes.Buffer
@@ -448,6 +669,8 @@ func ExecuteResolved(ctx context.Context, resolved Resolved, sink OutputSink) (E
 			exitCode = exitErr.ExitCode()
 		} else {
 			exitCode = 1
+			// Surface launch failures (e.g. missing binary) in the terminal output.
+			collect([]byte(err.Error()))
 		}
 	}
 
@@ -463,6 +686,25 @@ func ExecuteResolved(ctx context.Context, resolved Resolved, sink OutputSink) (E
 	}
 
 	return ExecResult{Success: exitCode == 0, Message: message, ExitCode: exitCode, Output: output}, nil
+}
+
+// withPathEnv prepends extra to the PATH entry of the inherited environment,
+// replacing the existing entry case-insensitively so Windows resolves the
+// bundled toolchain binary as well as its child processes.
+func withPathEnv(extra string) []string {
+	env := os.Environ()
+	if extra == "" {
+		return env
+	}
+	sep := string(os.PathListSeparator)
+	for i, item := range env {
+		key, _, ok := strings.Cut(item, "=")
+		if ok && strings.EqualFold(key, "PATH") {
+			env[i] = key + "=" + extra + sep + os.Getenv(key)
+			return env
+		}
+	}
+	return append(env, "PATH="+extra+sep+os.Getenv("PATH"))
 }
 
 type sinkWriter struct {

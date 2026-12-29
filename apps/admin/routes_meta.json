@@ -1,0 +1,457 @@
+[
+  {
+    "method": "GET",
+    "path": "/adminapi/system/auth/user-permissions",
+    "code": "system:auth:user_permissions"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/auth/role-menu-ids",
+    "code": "system:auth:role_menu_ids"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/auth/save-role-menu",
+    "code": "system:auth:role_menu"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/auth/user-list-by-role-id",
+    "code": "system:auth:role_user_list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/auth/save-user-role",
+    "code": "system:auth:save_user_role"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/auth/remove-user-role",
+    "code": "system:auth:remove_user_role"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/auth/user-list-exclude-role-id",
+    "code": "system:auth:user_list_exclude_role"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/admin",
+    "code": "system:admin:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/admin",
+    "code": "system:admin:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/admin/options",
+    "code": "system:admin:list"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/admin/{id}",
+    "code": "system:admin:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/admin/{id}",
+    "code": "system:admin:update"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/admin/{id}/locked",
+    "code": "system:admin:locked"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/admin/{id}/unlocked",
+    "code": "system:admin:un_locked"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/admin/{id}/change-password",
+    "code": "system:admin:change_password"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/admin/grant-role",
+    "code": "system:admin:grant_role"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/admin/{id}",
+    "code": "system:admin:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/admin",
+    "code": "system:admin:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/role",
+    "code": "system:role:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/role",
+    "code": "system:role:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/role/{id}",
+    "code": "system:role:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/role/{id}",
+    "code": "system:role:update"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/role/{id}/data-scope",
+    "code": "system:role:data_scope"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/role/{id}/change-status",
+    "code": "system:role:status"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/role/{id}",
+    "code": "system:role:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/role",
+    "code": "system:role:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/menu",
+    "code": "system:menu:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/menu",
+    "code": "system:menu:create"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/menu/batch-store",
+    "code": "system:menu:batch_store"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/menu/app/list",
+    "code": "system:menu:app_list"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/menu/{id}",
+    "code": "system:menu:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/menu/{id}",
+    "code": "system:menu:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/menu",
+    "code": "system:menu:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dept",
+    "code": "org:dept:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/dept",
+    "code": "org:dept:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dept/tree",
+    "code": "org:dept:list"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dept/{id}",
+    "code": "org:dept:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/dept/{id}",
+    "code": "org:dept:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dept/{id}",
+    "code": "org:dept:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dept",
+    "code": "org:dept:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/post",
+    "code": "org:post:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/post",
+    "code": "org:post:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/post/{id}",
+    "code": "org:post:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/post/{id}",
+    "code": "org:post:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/post/{id}",
+    "code": "org:post:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/post",
+    "code": "org:post:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict",
+    "code": "dict:dict:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/dict",
+    "code": "dict:dict:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict/options/by-type",
+    "code": "dict:dict:options"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict/enum/list",
+    "code": "dict:dict:enum_list"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict/{id}",
+    "code": "dict:dict:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/dict/{id}",
+    "code": "dict:dict:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict/{id}",
+    "code": "dict:dict:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict",
+    "code": "dict:dict:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict-item",
+    "code": "dict:item:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/dict-item",
+    "code": "dict:item:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict-item/{id}",
+    "code": "dict:item:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/dict-item/{id}",
+    "code": "dict:item:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict-item/{id}",
+    "code": "dict:item:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict-item",
+    "code": "dict:item:delete"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/config/test/email",
+    "code": "system:config:update"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/config/test/sms",
+    "code": "system:config:update"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/config/item",
+    "code": "system:config:create"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/{kind}/{id}",
+    "code": "system:config:update"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/item/{id}/toggle",
+    "code": "system:config:update"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/config",
+    "code": "system:config:create"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/{code}/value",
+    "code": "system:config:update_value"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/{code}",
+    "code": "system:config:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/config/{code}",
+    "code": "system:config:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files",
+    "code": "upload:files:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/upload-image",
+    "code": "upload:files:upload_image"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/upload-file",
+    "code": "upload:files:upload_file"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/upload-image-base64",
+    "code": "upload:files:upload_image_base64"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/fetch-and-save-image",
+    "code": "upload:files:fetch_and_save_image"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/common/wangeditor",
+    "code": "upload:files:wangeditor"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files/download-by-id/{id}",
+    "code": "upload:files:download_by_id"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files/download-by-hash/{hash}",
+    "code": "upload:files:download_by_hash"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/export/download-excel",
+    "code": "upload:files:download_excel"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files/{id}",
+    "code": "upload:files:read"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/files/{id}",
+    "code": "upload:files:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/files",
+    "code": "upload:files:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/recycle",
+    "code": "system:recycle:list"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/recycle/{id}",
+    "code": "system:recycle:read"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/recycle",
+    "code": "system:recycle:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/recycle/{id}",
+    "code": "system:recycle:delete"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/recycle/restore",
+    "code": "system:recycle:recover"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/recycle/{id}/restore",
+    "code": "system:recycle:recover"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/rule-cate",
+    "code": "system:rule:cate"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/rule",
+    "code": "system:rule:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/rule/refresh",
+    "code": "system:rule:refresh"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/plugin",
+    "code": "plugin:market:list"
+  }
+]
