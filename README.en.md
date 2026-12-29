@@ -239,3 +239,8 @@ tool visibility follows the `mcp:*` permission codes.
 Frontend development: `cd ../template/admin && pnpm dev` (`VITE_NITRO_MOCK=false`
 already points `/adminapi` at `127.0.0.1:8500`). Production bundle in
 `../template/admin/dist` is served from `/admin`.
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE); the upstream
+`laravel/go` and companion frontend templates keep their original licenses.
