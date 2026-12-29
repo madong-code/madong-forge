@@ -42,6 +42,11 @@ type Options[T any] struct {
 	// remaining filters (relation-scoped ones like dept_id are consumed
 	// here, so Apply never sees them).
 	PreQuery func(q *db.Query, filters []query.Filter) (*db.Query, []query.Filter)
+	// Aliases maps request-only field names (e.g. a front-end is_enabled)
+	// onto the real table column (enabled): filter/sort field names are
+	// rewritten before the query runs, and the alias keys are accepted by
+	// the query parser without becoming select columns.
+	Aliases map[string]string
 	// ForceOrder pins the ORDER BY clause, ignoring the field/order request
 	// params (MenuDao::selectList always re-orders by 'sort').
 	ForceOrder string
@@ -63,7 +68,26 @@ func Index[T any](r *web.Request, opts Options[T]) *web.Response {
 		format = "normal"
 	}
 
-	params := query.Parse(r, opts.Columns)
+	allowed := opts.Columns
+	if len(opts.Aliases) > 0 {
+		allowed = make([]string, 0, len(opts.Columns)+len(opts.Aliases))
+		allowed = append(allowed, opts.Columns...)
+		for alias := range opts.Aliases {
+			allowed = append(allowed, alias)
+		}
+	}
+
+	params := query.Parse(r, allowed)
+	if len(opts.Aliases) > 0 {
+		for i := range params.Filters {
+			if column, ok := opts.Aliases[params.Filters[i].Field]; ok {
+				params.Filters[i].Field = column
+			}
+		}
+		if column, ok := opts.Aliases[params.SortField]; ok {
+			params.SortField = column
+		}
+	}
 
 	// PHP's getSelectInputConfig defaults the limit to 10000 for tree-ish
 	// formats and 10 otherwise; page always starts at 1.
@@ -205,6 +229,9 @@ func Update(r *web.Request, opts WriteOptions) *web.Response {
 		return envelope.FailMsg("参数异常缺少主键")
 	}
 
+	// InputFilter fills created_at/updated_at for inserts; on update only the
+	// updated timestamp is bumped so an edit never rewrites the creation time.
+	delete(data, "created_at")
 	if _, ok := data["updated_at"]; !ok {
 		data["updated_at"] = time.Now().Unix()
 	}
@@ -318,11 +345,14 @@ func Recovery(r *web.Request, opts WriteOptions) *web.Response {
 
 // WriteOptions extends Options for write actions: the table, the column
 // whitelist, and extra body keys kept alongside model columns (pivot id
-// lists like role_id_list that the service layer splits out).
+// lists like role_id_list that the service layer splits out). Aliases maps
+// front-end body keys onto real columns (is_enabled -> enabled); an explicit
+// column value in the body wins over the alias.
 type WriteOptions struct {
 	Table   string
 	Columns []string
 	Keep    []string
+	Aliases map[string]string
 }
 
 // writeOptions adapts a typed Options into a WriteOptions.
@@ -362,6 +392,20 @@ func Apply(q *db.Query, filters []query.Filter) *db.Query {
 			if len(parts) == 2 {
 				q = q.WhereGt(filter.Field, parts[0]).WhereLt(filter.Field, parts[1])
 			}
+		case query.OpNotIn:
+			q = q.WhereNotIn(filter.Field, filter.Value)
+		case query.OpNotBetween:
+			parts, _ := filter.Value.([]string)
+			if len(parts) == 2 {
+				low, high := parts[0], parts[1]
+				q = q.WhereGroup(func(inner *db.Query) *db.Query {
+					return inner.WhereLt(filter.Field, low).OrWhereGt(filter.Field, high)
+				})
+			}
+		case query.OpNull:
+			q = q.WhereNull(filter.Field)
+		case query.OpNotNull:
+			q = q.WhereNotNull(filter.Field)
 		}
 	}
 
@@ -393,6 +437,17 @@ func InputFilter(r *web.Request, opts WriteOptions) (db.Values, error) {
 		}
 
 		data[key] = value
+	}
+
+	for key, column := range opts.Aliases {
+		if !allowed[column] {
+			continue
+		}
+		if value, ok := body[key]; ok {
+			if _, exists := data[column]; !exists {
+				data[column] = value
+			}
+		}
 	}
 
 	for _, stamp := range []string{"created_at", "updated_at"} {

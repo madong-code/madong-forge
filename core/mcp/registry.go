@@ -8,9 +8,12 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"sort"
 	"sync"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -24,6 +27,7 @@ type ToolSpec struct {
 	Permission   string
 	Source       string
 	ReadOnly     bool
+	InputSchema  any // inferred JSON Schema for In, or an explicit override
 	OutputSchema any // optional JSON Schema override when inference produces an unrestricted property
 }
 
@@ -41,8 +45,9 @@ type CallToolResult = sdkmcp.CallToolResult
 type ToolHandlerFor[In, Out any] func(context.Context, *CallToolRequest, In) (*CallToolResult, Out, error)
 
 type registration struct {
-	spec ToolSpec
-	bind func(*sdkmcp.Server, Authorizer)
+	spec   ToolSpec
+	bind   func(*sdkmcp.Server, Authorizer)
+	invoke func(context.Context, map[string]any) (any, error)
 }
 
 var (
@@ -56,7 +61,34 @@ func Register[In, Out any](spec ToolSpec, handler ToolHandlerFor[In, Out]) {
 	if spec.Name == "" {
 		panic("core/mcp: empty tool name")
 	}
+	if spec.InputSchema == nil {
+		if schema, err := jsonschema.For[In](nil); err == nil && schema != nil {
+			if raw, err := json.Marshal(schema); err == nil {
+				spec.InputSchema = json.RawMessage(raw)
+			}
+		}
+	}
 	entry := registration{spec: spec}
+	entry.invoke = func(ctx context.Context, args map[string]any) (any, error) {
+		var in In
+		if len(args) > 0 {
+			raw, err := json.Marshal(args)
+			if err != nil {
+				return nil, err
+			}
+			if err := json.Unmarshal(raw, &in); err != nil {
+				return nil, err
+			}
+		}
+		res, out, err := handler(ctx, nil, in)
+		if err != nil {
+			return nil, err
+		}
+		if res != nil && res.IsError {
+			return nil, fmt.Errorf("MCP tool %s returned an error result", spec.Name)
+		}
+		return out, nil
+	}
 	entry.bind = func(server *sdkmcp.Server, authorize Authorizer) {
 		sdkTool := &sdkmcp.Tool{
 			Name:        spec.Name,
@@ -82,6 +114,25 @@ func Register[In, Out any](spec ToolSpec, handler ToolHandlerFor[In, Out]) {
 		panic("core/mcp: duplicate tool name " + spec.Name)
 	}
 	registry[spec.Name] = entry
+}
+
+// Invoke calls a registered tool in-process with the supplied arguments and
+// authorizer. It lets the AI tool bridge expose local MCP tools without an
+// HTTP loopback call, while still enforcing the tool's own permission.
+func Invoke(ctx context.Context, name string, args map[string]any, authorize Authorizer) (any, error) {
+	mu.RLock()
+	entry, ok := registry[name]
+	mu.RUnlock()
+	if !ok {
+		return nil, fmt.Errorf("MCP tool not found: %s", name)
+	}
+	if authorize == nil {
+		authorize = DefaultAuthorizer()
+	}
+	if err := authorize(ctx, entry.spec.Permission); err != nil {
+		return nil, err
+	}
+	return entry.invoke(ctx, args)
 }
 
 // Catalog returns every registered tool sorted by name.

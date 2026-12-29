@@ -3,6 +3,8 @@ package bootstrap
 import (
 	"bytes"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -33,7 +35,7 @@ func TestParseAccessLog(t *testing.T) {
 
 func TestFormattedStartupBanner(t *testing.T) {
 	var out bytes.Buffer
-	writeStartupBanner(&out, false, "Server running at `http://127.0.0.1:8500`. Press Ctrl+C to stop.")
+	writeStartupBanner(&out, false, "Server running at `http://127.0.0.1:8500`. Press Ctrl+C to stop.", true)
 	text := out.String()
 	if strings.Contains(text, "`") {
 		t.Fatalf("backticks leaked into banner: %q", text)
@@ -42,6 +44,42 @@ func TestFormattedStartupBanner(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Fatalf("banner missing %q: %q", want, text)
 		}
+	}
+
+	out.Reset()
+	writeStartupBanner(&out, false, "Server running at `http://127.0.0.1:8500`. Press Ctrl+C to stop.", false)
+	plain := out.String()
+	if strings.Contains(plain, "  Admin ") {
+		t.Fatalf("Admin row must be omitted without bundled SPA: %q", plain)
+	}
+	if !strings.Contains(plain, "API      http://127.0.0.1:8500/adminapi") || !strings.Contains(plain, "Health   http://127.0.0.1:8500/up") {
+		t.Fatalf("banner missing API/Health: %q", plain)
+	}
+}
+
+func TestHasAdminSPA(t *testing.T) {
+	root := t.TempDir()
+	if hasAdminSPA(root) {
+		t.Fatal("empty backend root must not advertise admin SPA")
+	}
+	spa := filepath.Join(root, "public", "admin")
+	if err := os.MkdirAll(spa, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(spa, "index.html"), []byte("<html></html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !hasAdminSPA(root) {
+		t.Fatal("built public/admin/index.html must be detected")
+	}
+	if err := os.Remove(filepath.Join(spa, "index.html")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(spa, "index.html"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if hasAdminSPA(root) {
+		t.Fatal("a directory named index.html must not count as a built SPA")
 	}
 }
 

@@ -7,11 +7,13 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"go.laravel.com/config"
+	appconfig "madong/config"
 )
 
 // consoleOutput is the real stderr, kept separate when os.Stderr is replaced
@@ -43,7 +45,7 @@ func InstallConsoleFilter() {
 		for scanner.Scan() {
 			line := scanner.Text()
 			if strings.HasPrefix(line, "Server running at `") {
-				writeStartupBanner(original, consoleColor, line)
+				writeStartupBanner(original, consoleColor, line, hasAdminSPA(appconfig.Get().BasePath))
 				continue
 			}
 			_, _ = fmt.Fprintln(original, line)
@@ -87,7 +89,18 @@ func paint(enabled bool, code, text string) string {
 	return code + text + ansiReset
 }
 
-func writeStartupBanner(w io.Writer, color bool, message string) {
+// hasAdminSPA reports whether the backend bundles a built admin SPA entry.
+// Pure-backend deployments without public/admin/index.html must not advertise
+// an /admin URL in the startup banner.
+func hasAdminSPA(base string) bool {
+	if base == "" {
+		base, _ = os.Getwd()
+	}
+	info, err := os.Stat(filepath.Join(base, "public", "admin", "index.html"))
+	return err == nil && info.Mode().IsRegular()
+}
+
+func writeStartupBanner(w io.Writer, color bool, message string, adminSPA bool) {
 	addr, _, _ := strings.Cut(strings.TrimPrefix(message, "Server running at `"), "`")
 	addr = strings.TrimSpace(addr)
 	if addr == "" {
@@ -96,7 +109,9 @@ func writeStartupBanner(w io.Writer, color bool, message string) {
 
 	fmt.Fprintf(w, "\n%s\n", paint(color, ansiCyan, "  MADONG FORGE"))
 	fmt.Fprintf(w, "  %s\n", paint(color, ansiDim, strings.Repeat("─", 50)))
-	fmt.Fprintf(w, "  %-8s %s\n", "Admin", paint(color, ansiCyan, addr+"/admin"))
+	if adminSPA {
+		fmt.Fprintf(w, "  %-8s %s\n", "Admin", paint(color, ansiCyan, addr+"/admin"))
+	}
 	fmt.Fprintf(w, "  %-8s %s\n", "API", addr+"/adminapi")
 	fmt.Fprintf(w, "  %-8s %s\n", "Health", addr+"/up")
 	fmt.Fprintf(w, "  %s\n\n", paint(color, ansiDim, "Press Ctrl+C to stop"))

@@ -24,6 +24,11 @@ type Manifest struct {
 	// (e.g. {"admin": "template/standalone/plugin"}), relative to the
 	// project root. The plugin key directory is appended to the base.
 	Template map[string]string `json:"template,omitempty"`
+	// StandaloneTemplates maps a client endpoint to a project-relative target
+	// directory where its whole tree is deployed (e.g. "ai-client" =>
+	// "template/ai-client"), mirroring PHP config/info.php standalone_templates.
+	// Unlike Template, the plugin key is not appended to the target.
+	StandaloneTemplates map[string]string `json:"standalone_templates,omitempty"`
 	// Resource overrides plugin-local asset roots; template defaults to
 	// "resource/template" (mirrors PHP core/business/config/plugin.php).
 	Resource struct {
@@ -82,6 +87,33 @@ func LoadManifest(p Paths, key string) (*Manifest, error) {
 	}
 
 	return &manifest, nil
+}
+
+// StandaloneTargets returns validated standalone_templates mappings
+// (endpoint -> project-relative target), skipping absolute or escaping paths
+// the way PHP Install.php does.
+func (m *Manifest) StandaloneTargets() map[string]string {
+	out := map[string]string{}
+	if m == nil {
+		return out
+	}
+	for endpoint, target := range m.StandaloneTemplates {
+		if !validEndpointName(endpoint) {
+			continue
+		}
+		raw := strings.TrimSpace(target)
+		if raw == "" || strings.Contains(raw, "..") ||
+			strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "\\") ||
+			(len(raw) >= 2 && raw[1] == ':') {
+			continue
+		}
+		target = strings.Trim(raw, "/\\")
+		if target == "" {
+			continue
+		}
+		out[endpoint] = target
+	}
+	return out
 }
 
 // SupportApps normalizes support_app (JSON array, single string, or a

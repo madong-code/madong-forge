@@ -26,8 +26,13 @@ type MenuNode struct {
 	Path      string     `json:"path"`
 	Component string     `json:"component"`
 	Icon      string     `json:"icon"`
+	Redirect  string     `json:"redirect"`
 	Type      *int64     `json:"type"`
 	Sort      *int64     `json:"sort"`
+	IsShow    *int64     `json:"is_show"`
+	Enabled   *int64     `json:"enabled"`
+	IsAffix   *int64     `json:"is_affix"`
+	IsSync    *int64     `json:"is_sync"`
 	Children  []MenuNode `json:"children"`
 }
 
@@ -110,6 +115,22 @@ func InsertPluginMenus(ctx context.Context, p Paths, key string) (int, error) {
 			if node.Sort != nil {
 				sort = *node.Sort
 			}
+			isShow := int64(1)
+			if node.IsShow != nil {
+				isShow = *node.IsShow
+			}
+			enabled := int64(1)
+			if node.Enabled != nil {
+				enabled = *node.Enabled
+			}
+			isAffix := int64(0)
+			if node.IsAffix != nil {
+				isAffix = *node.IsAffix
+			}
+			isSync := int64(0)
+			if node.IsSync != nil {
+				isSync = *node.IsSync
+			}
 
 			id := snowflake.Next()
 			var pathValue *string
@@ -120,6 +141,11 @@ func InsertPluginMenus(ctx context.Context, p Paths, key string) (int, error) {
 			var componentValue *string
 			if component != "" {
 				componentValue = &component
+			}
+
+			var redirectValue *string
+			if node.Redirect != "" {
+				redirectValue = &node.Redirect
 			}
 
 			var iconValue *string
@@ -142,12 +168,15 @@ func InsertPluginMenus(ctx context.Context, p Paths, key string) (int, error) {
 				"sort":       sort,
 				"path":       pathValue,
 				"component":  componentValue,
+				"redirect":   redirectValue,
 				"icon":       iconValue,
-				"is_show":    1,
+				"is_show":    isShow,
 				"is_tab":     1,
 				"is_link":    0,
 				"is_cache":   0,
-				"is_sync":    0,
+				"enabled":    enabled,
+				"is_affix":   isAffix,
+				"is_sync":    isSync,
 				"created_at": now,
 				"updated_at": now,
 			}); err != nil {

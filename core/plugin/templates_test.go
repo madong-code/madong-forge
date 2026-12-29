@@ -24,7 +24,8 @@ func TestExtraClientEndpointTemplates(t *testing.T) {
 	manifestJSON := `{
 		"key": "client_demo",
 		"title": "Client Demo",
-		"template": {"cms": "template/cms/src/plugin", "h5": "custom/h5/src/plugin", "../escape": "bad"}
+		"template": {"cms": "template/cms/src/plugin", "h5": "custom/h5/src/plugin", "../escape": "bad"},
+		"standalone_templates": {"ai-client": "template/ai-client", "bad": "../escape", "abs": "/etc", "drive": "C:/x"}
 	}`
 	if err := os.WriteFile(filepath.Join(configDir, "info.json"), []byte(manifestJSON), 0o644); err != nil {
 		t.Fatal(err)
@@ -48,6 +49,12 @@ func TestExtraClientEndpointTemplates(t *testing.T) {
 
 	if got := engine.TemplateEndpoints(key, manifest); !reflect.DeepEqual(got, wantEndpoints) {
 		t.Fatalf("TemplateEndpoints = %v, want %v", got, wantEndpoints)
+	}
+	if got := manifest.StandaloneTargets(); !reflect.DeepEqual(got, map[string]string{"ai-client": "template/ai-client"}) {
+		t.Fatalf("StandaloneTargets = %v, want only ai-client => template/ai-client", got)
+	}
+	if err := os.MkdirAll(filepath.Join(engine.TemplateSourceDir(key, "ai-client", manifest), "pages"), 0o755); err != nil {
+		t.Fatal(err)
 	}
 
 	targets := map[string]string{
@@ -84,5 +91,8 @@ func TestExtraClientEndpointTemplates(t *testing.T) {
 		if _, err := os.Stat(target); !os.IsNotExist(err) {
 			t.Errorf("endpoint %q template not cleaned at %s (err %v)", endpoint, target, err)
 		}
+	}
+	if _, err := os.Stat(filepath.Join(root, "template", "ai-client", "src", "plugin", key)); !os.IsNotExist(err) {
+		t.Fatalf("standalone ai-client was deployed to generic endpoint target (err %v)", err)
 	}
 }

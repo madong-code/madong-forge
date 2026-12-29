@@ -243,6 +243,13 @@ func (p Paths) TemplateTargetDir(key, endpoint string, m *Manifest) string {
 func (p Paths) TemplateEndpoints(key string, m *Manifest) []string {
 	endpoints := []string{"admin", "web"}
 	seen := map[string]bool{"admin": true, "web": true}
+	// Standalone templates are deployed as whole project trees by the plugin's
+	// install hooks, never through the generic endpoint target convention.
+	if m != nil {
+		for name := range m.StandaloneTargets() {
+			seen[name] = true
+		}
+	}
 	add := func(name string) {
 		if validEndpointName(name) && !seen[name] {
 			seen[name] = true

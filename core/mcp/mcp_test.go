@@ -238,3 +238,36 @@ func TestHTTPStreamableProtocolAndVisibility(t *testing.T) {
 		t.Fatalf("disabled tool leak: %s", raw)
 	}
 }
+
+func TestInvokeUsesInferredSchemaAndAuthorizer(t *testing.T) {
+	Reset()
+	t.Cleanup(Reset)
+	Register[echoIn, echoOut](ToolSpec{
+		Name: "echo", Title: "Echo", Description: "echo text", Permission: "mcp:echo", Source: "plugin:demo", ReadOnly: true,
+	}, func(_ context.Context, _ *CallToolRequest, in echoIn) (*CallToolResult, echoOut, error) {
+		return nil, echoOut{Text: in.Text}, nil
+	})
+	catalog := Catalog()
+	if len(catalog) != 1 || catalog[0].InputSchema == nil {
+		t.Fatalf("inferred input schema missing: %+v", catalog)
+	}
+	if raw, ok := catalog[0].InputSchema.(json.RawMessage); !ok || !strings.Contains(string(raw), `"text"`) {
+		t.Fatalf("unexpected input schema: %v", catalog[0].InputSchema)
+	}
+	deny := func(_ context.Context, permission string) error {
+		if permission == "mcp:echo" {
+			return ErrForbidden
+		}
+		return nil
+	}
+	if _, err := Invoke(context.Background(), "echo", map[string]any{"text": "hi"}, deny); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("expected forbidden, got %v", err)
+	}
+	out, err := Invoke(context.Background(), "echo", map[string]any{"text": "hi"}, func(context.Context, string) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := out.(echoOut); !ok || got.Text != "hi" {
+		t.Fatalf("Invoke output = %#v", out)
+	}
+}

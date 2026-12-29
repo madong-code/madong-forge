@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "allow": [
+      "config_read",
+      "admin_account_query",
+      "db_query",
+      "tool_catalog"
+    ]
+  }
+}

@@ -17,15 +17,19 @@ import (
 type Operator string
 
 const (
-	OpEq      Operator = "EQ"
-	OpLike    Operator = "LIKE"
-	OpIn      Operator = "IN"
-	OpGt      Operator = "GT"
-	OpGte     Operator = "GTE"
-	OpLt      Operator = "LT"
-	OpLte     Operator = "LTE"
-	OpNe      Operator = "NE"
-	OpBetween Operator = "BETWEEN"
+	OpEq         Operator = "EQ"
+	OpLike       Operator = "LIKE"
+	OpIn         Operator = "IN"
+	OpGt         Operator = "GT"
+	OpGte        Operator = "GTE"
+	OpLt         Operator = "LT"
+	OpLte        Operator = "LTE"
+	OpNe         Operator = "NE"
+	OpBetween    Operator = "BETWEEN"
+	OpNotIn      Operator = "NOTIN"
+	OpNotBetween Operator = "NOTBETWEEN"
+	OpNull       Operator = "NULL"
+	OpNotNull    Operator = "NOTNULL"
 )
 
 // Filter is one normalized condition: field <op> value.
@@ -51,13 +55,17 @@ var reserved = map[string]bool{
 }
 
 var prefixOps = map[string]Operator{
-	"LIKE_": OpLike, "IN_": OpIn, "GT_": OpGt, "GTE_": OpGte,
-	"LT_": OpLt, "LTE_": OpLte, "NE_": OpNe, "BETWEEN_": OpBetween,
+	"LIKE_": OpLike, "EQ_": OpEq, "IN_": OpIn, "NOTIN_": OpNotIn,
+	"GT_": OpGt, "GTE_": OpGte, "LT_": OpLt, "LTE_": OpLte,
+	"NE_": OpNe, "NEQ_": OpNe, "BETWEEN_": OpBetween,
+	"NOTBETWEEN_": OpNotBetween, "NULL_": OpNull, "NOTNULL_": OpNotNull,
 }
 
 var valueOps = map[string]Operator{
 	"gt:": OpGt, "gte:": OpGte, "lt:": OpLt, "lte:": OpLte,
-	"ne:": OpNe, "in:": OpIn, "between:": OpBetween, "like:": OpLike, "eq:": OpEq,
+	"ne:": OpNe, "neq:": OpNe, "in:": OpIn, "notin:": OpNotIn,
+	"between:": OpBetween, "notbetween:": OpNotBetween,
+	"like:": OpLike, "eq:": OpEq,
 }
 
 // Parse reads the list protocol from the query string (and, when present,
@@ -161,7 +169,7 @@ func parseFilter(key string, value any, seen map[string]Operator) (Filter, bool)
 	case OpLike:
 		// LIKE wraps the value in wildcards here so actions stay dumb.
 		value = "%" + toString(value) + "%"
-	case OpIn, OpBetween:
+	case OpIn, OpBetween, OpNotIn, OpNotBetween:
 		parts := strings.Split(toString(value), ",")
 		cleaned := make([]string, 0, len(parts))
 		for _, part := range parts {

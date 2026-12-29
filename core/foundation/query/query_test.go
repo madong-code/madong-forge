@@ -115,6 +115,65 @@ func TestParseFallsBackToTheJSONBodyForPostListings(t *testing.T) {
 	}
 }
 
+func TestParseReadsTheExtendedOperatorPrefixes(t *testing.T) {
+	req := web.NewRequest(httptest.NewRequest("GET",
+		"/?EQ_type=email&NEQ_source=user&NOTIN_status=1,2&NOTBETWEEN_age=10,20"+
+			"&NULL_deleted_at=1&NOTNULL_remark=1&name=neq:admin&tags=notin:3,4", nil))
+
+	params := query.Parse(req, []string{"type", "source", "status", "age", "deleted_at", "remark", "name", "tags"})
+
+	find := func(field string) (query.Filter, bool) {
+		for _, filter := range params.Filters {
+			if filter.Field == field {
+				return filter, true
+			}
+		}
+
+		return query.Filter{}, false
+	}
+
+	cases := []struct {
+		field string
+		op    query.Operator
+	}{
+		{"type", query.OpEq},
+		{"source", query.OpNe},
+		{"status", query.OpNotIn},
+		{"age", query.OpNotBetween},
+		{"deleted_at", query.OpNull},
+		{"remark", query.OpNotNull},
+		{"name", query.OpNe},
+		{"tags", query.OpNotIn},
+	}
+
+	for _, want := range cases {
+		got, ok := find(want.field)
+		if !ok || got.Op != want.op {
+			t.Fatalf("filter %s = %+v (found=%v), want op %s", want.field, got, ok, want.op)
+		}
+	}
+
+	notIn, _ := find("status")
+	if values, ok := notIn.Value.([]string); !ok || !equal(values, []string{"1", "2"}) {
+		t.Fatalf("NOTIN status value = %#v, want [1 2]", notIn.Value)
+	}
+
+	notBetween, _ := find("age")
+	if values, ok := notBetween.Value.([]string); !ok || !equal(values, []string{"10", "20"}) {
+		t.Fatalf("NOTBETWEEN age value = %#v, want [10 20]", notBetween.Value)
+	}
+
+	nameNe, _ := find("name")
+	if nameNe.Value != "admin" {
+		t.Fatalf("neq: value = %#v, want admin", nameNe.Value)
+	}
+
+	tags, _ := find("tags")
+	if values, ok := tags.Value.([]string); !ok || !equal(values, []string{"3", "4"}) {
+		t.Fatalf("notin: value = %#v, want [3 4]", tags.Value)
+	}
+}
+
 func equal(got, want []string) bool {
 	if len(got) != len(want) {
 		return false

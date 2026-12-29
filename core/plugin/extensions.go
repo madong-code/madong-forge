@@ -2,27 +2,43 @@ package plugin
 
 import (
 	"context"
+	"net/http"
+	"sort"
+	"strings"
+	"sync"
+
 	"go.laravel.com/web"
 	coreenums "madong/core/foundation/enums"
-	"sort"
-	"sync"
+	"madong/core/foundation/routeinfo"
+	"reflect"
+	"runtime"
 )
 
 // Route group identifiers. Empty Group means admin for backward compatibility.
 const (
-	GroupAdmin = "admin"
-	GroupAPI   = "api"
+	GroupAdmin     = "admin"
+	GroupAPI       = "api"
+	GroupPublicAPI = "public_api"
 )
 
 // RouteRegistration is a compile-time plugin route. Group selects the host
 // application that mounts it: admin for /adminapi/* admin endpoints, api for
-// /adminapi/web/* site-facing endpoints.
+// /adminapi/web/* site-facing endpoints, public_api for unprefixed /api/*
+// endpoints mounted through Routes.Bare.
 type RouteRegistration struct {
 	Method     string
 	Path       string
 	Handler    web.Handler
 	Permission string
 	Group      string
+}
+
+// RawHandlerRegistration is an http.Handler mounted directly on the root HTTP
+// server, for protocols web.Handler cannot express (such as WebSocket upgrades
+// that need http.ResponseWriter).
+type RawHandlerRegistration struct {
+	Path    string
+	Handler http.Handler
 }
 
 // CommandRegistration is a compile-time plugin console command.
@@ -69,6 +85,8 @@ type MigrationRegistration struct {
 // mounter pattern; Windows cannot dlopen Go plugins).
 type Extensions struct {
 	Routes       []RouteRegistration
+	RawHandlers  []RawHandlerRegistration
+	CORSRules    []CORSRuleRegistration
 	Commands     []CommandRegistration
 	Events       []EventRegistration
 	Enums        []EnumRegistration
@@ -131,6 +149,7 @@ func RegisterAdminRoutes(routes ...RouteRegistration) {
 		if r.Group == "" {
 			r.Group = GroupAdmin
 		}
+		registerRouteInfo(r)
 		ext.Routes = append(ext.Routes, r)
 	}
 }
@@ -141,8 +160,127 @@ func RegisterAPIRoutes(routes ...RouteRegistration) {
 	defer extMu.Unlock()
 	for _, r := range routes {
 		r.Group = GroupAPI
+		registerRouteInfo(r)
 		ext.Routes = append(ext.Routes, r)
 	}
+}
+
+// RegisterPublicAPIRoutes appends plugin routes mounted without the
+// /adminapi prefix (e.g. /api/ai/* for standalone clients).
+func RegisterPublicAPIRoutes(routes ...RouteRegistration) {
+	extMu.Lock()
+	defer extMu.Unlock()
+	for _, r := range routes {
+		r.Group = GroupPublicAPI
+		registerRouteInfo(r)
+		ext.Routes = append(ext.Routes, r)
+	}
+}
+
+// registerRouteInfo publishes the route's full address, HTTP method, permission
+// code and owning plugin key to the permission catalog. The plugin key comes
+// from the handler's compiled package path (madong/plugin/<key>/...), so plugin
+// route declarations need no extra metadata.
+func registerRouteInfo(r RouteRegistration) {
+	if r.Handler == nil || r.Path == "" {
+		return
+	}
+	group := r.Group
+	if group == "" {
+		group = GroupAdmin
+	}
+	path := r.Path
+	switch group {
+	case GroupAdmin, GroupAPI:
+		if !strings.HasPrefix(path, "/adminapi/") {
+			path = "/adminapi" + path
+		}
+	case GroupPublicAPI:
+		if !strings.HasPrefix(path, "/api/") {
+			path = "/api" + path
+		}
+	default:
+		return
+	}
+	routeinfo.Register(routeinfo.Entry{
+		Method:    strings.ToUpper(r.Method),
+		Path:      path,
+		Code:      r.Permission,
+		PluginKey: handlerPluginKey(r.Handler),
+	})
+}
+
+func handlerPluginKey(handler web.Handler) string {
+	fn := runtime.FuncForPC(reflect.ValueOf(handler).Pointer())
+	if fn == nil {
+		return ""
+	}
+	name := fn.Name()
+	const prefix = "madong/plugin/"
+	idx := strings.Index(name, prefix)
+	if idx < 0 {
+		return ""
+	}
+	rest := name[idx+len(prefix):]
+	if end := strings.Index(rest, "/"); end > 0 {
+		return rest[:end]
+	}
+	return ""
+}
+
+// RegisterRawHandlers appends http.Handler endpoints mounted directly on the
+// root HTTP server (for WebSocket upgrades and other hijacked protocols).
+func RegisterRawHandlers(handlers ...RawHandlerRegistration) {
+	extMu.Lock()
+	defer extMu.Unlock()
+	ext.RawHandlers = append(ext.RawHandlers, handlers...)
+}
+
+// RegisterCORS declares a plugin's own CORS policy. The host serves all
+// plugin rules through a single generic dispatcher, so adding a plugin never
+// requires editing apps/shared/middleware or duplicating header lists there.
+func RegisterCORS(rules ...CORSRuleRegistration) {
+	extMu.Lock()
+	defer extMu.Unlock()
+	ext.CORSRules = append(ext.CORSRules, rules...)
+}
+
+// RegisterCORSPaths declares CORS path patterns with the default plugin CORS
+// policy. Prefer RegisterCORS when custom request headers are needed.
+func RegisterCORSPaths(paths ...string) {
+	RegisterCORS(CORSRuleRegistration{Paths: paths})
+}
+
+// CORSRules returns a snapshot of plugin-declared CORS policies.
+func CORSRules() []CORSRuleRegistration {
+	return append([]CORSRuleRegistration(nil), Collected().CORSRules...)
+}
+
+// CORSPaths returns all path patterns declared by plugin CORS rules.
+func CORSPaths() []string {
+	var out []string
+	for _, rule := range CORSRules() {
+		out = append(out, rule.Paths...)
+	}
+	return out
+}
+
+// RawHandlersFor returns the raw handler matching path: an exact Path match
+// wins, otherwise a Path ending in "/" matches every request under that
+// prefix (WebSocket routes such as /app/{app_key} register "/app/").
+func RawHandlersFor(path string) http.Handler {
+	handlers := Collected().RawHandlers
+	for _, h := range handlers {
+		if h.Path == path {
+			return h.Handler
+		}
+	}
+	for _, h := range handlers {
+		if strings.HasSuffix(h.Path, "/") && strings.HasPrefix(path, h.Path) {
+			return h.Handler
+		}
+	}
+	return nil
 }
 
 // RoutesFor returns a snapshot of the plugin routes for one host group.
@@ -218,6 +356,8 @@ func Collected() Extensions {
 	defer extMu.Unlock()
 	return Extensions{
 		Routes:       append([]RouteRegistration(nil), ext.Routes...),
+		RawHandlers:  append([]RawHandlerRegistration(nil), ext.RawHandlers...),
+		CORSRules:    append([]CORSRuleRegistration(nil), ext.CORSRules...),
 		Commands:     append([]CommandRegistration(nil), ext.Commands...),
 		Events:       append([]EventRegistration(nil), ext.Events...),
 		Enums:        append([]EnumRegistration(nil), ext.Enums...),
