@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Quality gate for the madong Go backend (apps + 4-layer architecture).
-#   bootstrap/ + apps/<app>/routes.go, middleware/   entry layer
+#   bootstrap/ + apps/<app>/routes.go + apps/<app>/routes/, middleware/   entry layer
 #   apps/<app>/handlers/<resource>/                  presentation layer
 #   apps/<app>/services/ + shared/                   application/domain layer
 #   apps/<app>/models/ + database/ + enum/           data & infrastructure layer

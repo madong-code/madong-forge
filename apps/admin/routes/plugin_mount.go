@@ -1,4 +1,4 @@
-package admin
+package routes
 
 import (
 	"go.laravel.com/routing"
@@ -7,9 +7,9 @@ import (
 	coreplugin "madong/core/plugin"
 )
 
-// registerPluginRoutes appends compile-time plugin routes to a /adminapi router.
-func registerPluginRoutes(route *routing.Router) {
-	for _, r := range coreplugin.RoutesFor(coreplugin.GroupAdmin) {
+// registerPluginMount appends compile-time plugin routes to a /adminapi router.
+func registerPluginMount(route *routing.Router) {
+	for _, r := range append(coreplugin.RoutesFor(coreplugin.GroupAdmin), coreplugin.RoutesFor(coreplugin.GroupAPI)...) {
 		original, perm := r.Handler, r.Permission
 		handler := func(req *web.Request) *web.Response {
 			return (middleware.JWTAuth{}).Handle(req, func(authed *web.Request) *web.Response {

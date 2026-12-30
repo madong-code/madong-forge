@@ -7,6 +7,8 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -91,32 +93,45 @@ func routeCall(expr ast.Expr) (string, string, bool) {
 }
 
 func main() {
-	src := "D:/Work/go/backend/apps/admin/routes.go"
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, src, nil, 0)
+	// Run from the backend root; scans every domain route file under
+	// apps/admin/routes and writes the embedded catalog JSON beside them.
+	srcDir := filepath.Join("apps", "admin", "routes")
+	files, err := filepath.Glob(filepath.Join(srcDir, "*.go"))
 	if err != nil {
 		panic(err)
 	}
+	sort.Strings(files)
+
+	fset := token.NewFileSet()
 	var out []entry
-	ast.Inspect(file, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok {
+	for _, src := range files {
+		if strings.HasSuffix(src, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fset, src, nil, 0)
+		if err != nil {
+			panic(err)
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			codes := permCodes(call)
+			if len(codes) == 0 {
+				return true
+			}
+			sel := call.Fun.(*ast.SelectorExpr)
+			method, path, ok := routeCall(sel.X)
+			if !ok {
+				return true
+			}
+			for _, code := range codes {
+				out = append(out, entry{Method: method, Path: "/adminapi" + path, Code: code})
+			}
 			return true
-		}
-		codes := permCodes(call)
-		if len(codes) == 0 {
-			return true
-		}
-		sel := call.Fun.(*ast.SelectorExpr)
-		method, path, ok := routeCall(sel.X)
-		if !ok {
-			return true
-		}
-		for _, code := range codes {
-			out = append(out, entry{Method: method, Path: "/adminapi" + path, Code: code})
-		}
-		return true
-	})
+		})
+	}
 	if out == nil {
 		out = []entry{}
 	}
@@ -124,7 +139,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	dst := "D:/Work/go/backend/apps/admin/routes_meta.json"
+	dst := filepath.Join(srcDir, "routes_meta.json")
 	if err := os.WriteFile(dst, append(data, '\n'), 0o644); err != nil {
 		panic(err)
 	}

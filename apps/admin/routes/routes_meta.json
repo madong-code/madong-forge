@@ -1,5 +1,185 @@
 [
   {
+    "method": "POST",
+    "path": "/adminapi/system/config/test/email",
+    "code": "system:config:update"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/config/test/sms",
+    "code": "system:config:update"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/config/item",
+    "code": "system:config:create"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/{kind}/{id}",
+    "code": "system:config:update"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/item/{id}/toggle",
+    "code": "system:config:update"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/config",
+    "code": "system:config:create"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/{code}/value",
+    "code": "system:config:update_value"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/config/{code}",
+    "code": "system:config:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/config/{code}",
+    "code": "system:config:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict",
+    "code": "dict:dict:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/dict",
+    "code": "dict:dict:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict/options/by-type",
+    "code": "dict:dict:options"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict/enum/list",
+    "code": "dict:dict:enum_list"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict/{id}",
+    "code": "dict:dict:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/dict/{id}",
+    "code": "dict:dict:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict/{id}",
+    "code": "dict:dict:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict",
+    "code": "dict:dict:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict-item",
+    "code": "dict:item:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/dict-item",
+    "code": "dict:item:create"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/dict-item/{id}",
+    "code": "dict:item:read"
+  },
+  {
+    "method": "PUT",
+    "path": "/adminapi/system/dict-item/{id}",
+    "code": "dict:item:update"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict-item/{id}",
+    "code": "dict:item:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/dict-item",
+    "code": "dict:item:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files",
+    "code": "upload:files:list"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/upload-image",
+    "code": "upload:files:upload_image"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/upload-file",
+    "code": "upload:files:upload_file"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/upload-image-base64",
+    "code": "upload:files:upload_image_base64"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/fetch-and-save-image",
+    "code": "upload:files:fetch_and_save_image"
+  },
+  {
+    "method": "POST",
+    "path": "/adminapi/system/files/common/wangeditor",
+    "code": "upload:files:wangeditor"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files/download-by-id/{id}",
+    "code": "upload:files:download_by_id"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files/download-by-hash/{hash}",
+    "code": "upload:files:download_by_hash"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/export/download-excel",
+    "code": "upload:files:download_excel"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/system/files/{id}",
+    "code": "upload:files:read"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/files/{id}",
+    "code": "upload:files:delete"
+  },
+  {
+    "method": "DELETE",
+    "path": "/adminapi/system/files",
+    "code": "upload:files:delete"
+  },
+  {
+    "method": "GET",
+    "path": "/adminapi/plugin",
+    "code": "plugin:market:list"
+  },
+  {
     "method": "GET",
     "path": "/adminapi/system/auth/user-permissions",
     "code": "system:auth:user_permissions"
@@ -231,181 +411,6 @@
   },
   {
     "method": "GET",
-    "path": "/adminapi/system/dict",
-    "code": "dict:dict:list"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/dict",
-    "code": "dict:dict:create"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/dict/options/by-type",
-    "code": "dict:dict:options"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/dict/enum/list",
-    "code": "dict:dict:enum_list"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/dict/{id}",
-    "code": "dict:dict:read"
-  },
-  {
-    "method": "PUT",
-    "path": "/adminapi/system/dict/{id}",
-    "code": "dict:dict:update"
-  },
-  {
-    "method": "DELETE",
-    "path": "/adminapi/system/dict/{id}",
-    "code": "dict:dict:delete"
-  },
-  {
-    "method": "DELETE",
-    "path": "/adminapi/system/dict",
-    "code": "dict:dict:delete"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/dict-item",
-    "code": "dict:item:list"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/dict-item",
-    "code": "dict:item:create"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/dict-item/{id}",
-    "code": "dict:item:read"
-  },
-  {
-    "method": "PUT",
-    "path": "/adminapi/system/dict-item/{id}",
-    "code": "dict:item:update"
-  },
-  {
-    "method": "DELETE",
-    "path": "/adminapi/system/dict-item/{id}",
-    "code": "dict:item:delete"
-  },
-  {
-    "method": "DELETE",
-    "path": "/adminapi/system/dict-item",
-    "code": "dict:item:delete"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/config/test/email",
-    "code": "system:config:update"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/config/test/sms",
-    "code": "system:config:update"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/config/item",
-    "code": "system:config:create"
-  },
-  {
-    "method": "PUT",
-    "path": "/adminapi/system/config/{kind}/{id}",
-    "code": "system:config:update"
-  },
-  {
-    "method": "PUT",
-    "path": "/adminapi/system/config/item/{id}/toggle",
-    "code": "system:config:update"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/config",
-    "code": "system:config:create"
-  },
-  {
-    "method": "PUT",
-    "path": "/adminapi/system/config/{code}/value",
-    "code": "system:config:update_value"
-  },
-  {
-    "method": "PUT",
-    "path": "/adminapi/system/config/{code}",
-    "code": "system:config:update"
-  },
-  {
-    "method": "DELETE",
-    "path": "/adminapi/system/config/{code}",
-    "code": "system:config:delete"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/files",
-    "code": "upload:files:list"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/files/upload-image",
-    "code": "upload:files:upload_image"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/files/upload-file",
-    "code": "upload:files:upload_file"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/files/upload-image-base64",
-    "code": "upload:files:upload_image_base64"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/files/fetch-and-save-image",
-    "code": "upload:files:fetch_and_save_image"
-  },
-  {
-    "method": "POST",
-    "path": "/adminapi/system/files/common/wangeditor",
-    "code": "upload:files:wangeditor"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/files/download-by-id/{id}",
-    "code": "upload:files:download_by_id"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/files/download-by-hash/{hash}",
-    "code": "upload:files:download_by_hash"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/export/download-excel",
-    "code": "upload:files:download_excel"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/system/files/{id}",
-    "code": "upload:files:read"
-  },
-  {
-    "method": "DELETE",
-    "path": "/adminapi/system/files/{id}",
-    "code": "upload:files:delete"
-  },
-  {
-    "method": "DELETE",
-    "path": "/adminapi/system/files",
-    "code": "upload:files:delete"
-  },
-  {
-    "method": "GET",
     "path": "/adminapi/system/recycle",
     "code": "system:recycle:list"
   },
@@ -448,10 +453,5 @@
     "method": "POST",
     "path": "/adminapi/system/rule/refresh",
     "code": "system:rule:refresh"
-  },
-  {
-    "method": "GET",
-    "path": "/adminapi/plugin",
-    "code": "plugin:market:list"
   }
 ]

@@ -46,7 +46,8 @@ func (Admin) Register(app *laravel.Registrar) error {
 	app.Jobs(jobs.All...)
 	app.Services(services.Build(app.Env()))
 	app.Commands(commands.Commands()...)
-	app.Schedule(commands.Schedule)
+	// sys_crontab tasks are executed by bootstrap.Serve's second-level
+	// scheduler (six-field cron with dynamic reload), not schedule:work.
 	registerPushWebSocket()
 
 	return nil
