@@ -155,16 +155,8 @@ func openTargetContext(ctx context.Context, cfg map[string]any) (context.Context
 // installDatabaseTables creates the database when missing, runs every Go
 // migration and seeder, and creates the administrator account.
 func installDatabaseTables(ctx context.Context, dbCfg, adminCfg map[string]any, sessionID string, send Sender) (func(), error) {
-	pool, err := openMySQLPool(dbCfg, "")
-	if err != nil {
+	if err := ensureDatabase(ctx, dbCfg); err != nil {
 		return nil, err
-	}
-	defer pool.Close()
-
-	// The database name is constrained by dbNamePattern before reaching here.
-	_, err = pool.ExecContext(ctx, "CREATE DATABASE IF NOT EXISTS `"+asString(dbCfg["database"])+"` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
-	if err != nil {
-		return nil, fmt.Errorf("创建数据库失败: %w", err)
 	}
 
 	installCtx, closeTarget, err := openTargetContext(ctx, dbCfg)

@@ -77,7 +77,7 @@ func systemCoreTables(ctx context.Context) error {
 		table.BigInteger("admin_id").Unsigned().Comment("管理员ID(关联sys_admin)")
 		table.BigInteger("type_id").Unsigned().Comment("类型ID(关联sys_admin_type)")
 		table.Primary("admin_id", "type_id")
-		table.Index("admin_id").Name("idx_admin_id")
+		table.Index("admin_id").Name("idx_admin_type_rel_admin_id")
 		table.Index("type_id").Name("idx_type_id")
 	}); err != nil {
 		return err
@@ -91,7 +91,7 @@ func systemCoreTables(ctx context.Context) error {
 		table.BigInteger("main_post_id").Nullable().Comment("主职位ID")
 		table.BigInteger("created_at").Nullable().Comment("创建时间")
 		table.BigInteger("updated_at").Nullable().Comment("修改时间")
-		table.Index("admin_id").Name("idx_admin_id")
+		table.Index("admin_id").Name("idx_admin_main_admin_id")
 		table.Index("main_dept_id").Name("idx_main_dept_id")
 		table.Index("main_post_id").Name("idx_main_post_id")
 	}); err != nil {
@@ -651,7 +651,7 @@ func systemMessageTables(ctx context.Context) error {
 		table.Integer("created_at").Nullable().Comment("创建时间戳")
 		table.Integer("updated_at").Nullable().Comment("更新时间戳")
 		table.Unique("category_id", "key").Name("uk_category_definition")
-		table.Index("category_id").Name("idx_category_id")
+		table.Index("category_id").Name("idx_msg_definition_category_id")
 		table.Index("source").Name("idx_msg_definition_source")
 	}); err != nil {
 		return err
@@ -695,7 +695,7 @@ func systemMessageTables(ctx context.Context) error {
 		table.Integer("created_at").Nullable().Comment("创建时间戳")
 		table.Integer("updated_at").Nullable().Comment("更新时间戳")
 		table.Unique("definition_id", "template_id").Name("uk_definition_template")
-		table.Index("definition_id").Name("idx_definition_id")
+		table.Index("definition_id").Name("idx_definition_template_definition_id")
 		table.Index("template_id").Name("idx_template_id")
 	}); err != nil {
 		return err
@@ -725,8 +725,8 @@ func systemMessageTables(ctx context.Context) error {
 		table.Integer("expired_at").Nullable().Comment("过期时间戳")
 		table.Index("receiver_id").Name("idx_receiver_id")
 		table.Index("receiver_id", "status").Name("idx_receiver_status")
-		table.Index("definition_id").Name("idx_definition_id")
-		table.Index("category_id").Name("idx_category_id")
+		table.Index("definition_id").Name("idx_msg_definition_id")
+		table.Index("category_id").Name("idx_msg_category_id")
 		table.Index("sender_id").Name("idx_sender_id")
 	}); err != nil {
 		return err
@@ -741,6 +741,6 @@ func systemMessageTables(ctx context.Context) error {
 		table.Integer("updated_at").Nullable().Comment("更新时间戳")
 		table.Unique("user_id", "definition_id").Name("uk_user_definition")
 		table.Index("user_id").Name("idx_user_id")
-		table.Index("definition_id").Name("idx_definition_id")
+		table.Index("definition_id").Name("idx_msg_subscribe_definition_id")
 	})
 }

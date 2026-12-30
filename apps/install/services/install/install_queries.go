@@ -5,7 +5,6 @@ package install
 import (
 	"context"
 	"go.laravel.com/db"
-	"go.laravel.com/db/mysql"
 	"madong/database/migrations"
 )
 
@@ -23,7 +22,7 @@ func OpenTarget(ctx context.Context, cfg DBConfig) (context.Context, func(), err
 	conn, err := db.Open(db.Config{
 		URL:      cfg.URL,
 		BasePath: cfg.BasePath,
-	}, mysql.Driver)
+	}, driversForURL(cfg.URL)...)
 	if err != nil {
 		return nil, nil, err
 	}

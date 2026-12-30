@@ -4,6 +4,8 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/db/mysql"
+	"go.laravel.com/db/postgres"
+	"go.laravel.com/db/sqlite"
 	"madong/apps/admin"
 	"madong/apps/api"
 	"madong/apps/install"
@@ -31,6 +33,6 @@ func Options() laravel.Options {
 			Health:    "/up",
 		},
 		LogHandler: ConsoleLogHandler,
-		Drivers:    []db.Driver{mysql.Driver},
+		Drivers:    []db.Driver{mysql.Driver, postgres.Driver, sqlite.Driver},
 	}
 }

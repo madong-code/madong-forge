@@ -3,18 +3,24 @@ package install
 import (
 	"bufio"
 	"context"
-	"database/sql"
 	"fmt"
-	mysql "github.com/go-sql-driver/mysql"
 	"net"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// ValidateDatabaseConfig mirrors InstallService::validateDatabaseConfig.
+// ValidateDatabaseConfig mirrors InstallService::validateDatabaseConfig,
+// with SQLite requiring only a database file path.
 func ValidateDatabaseConfig(cfg map[string]any) []string {
 	errors := []string{}
+	driver := databaseDriver(cfg)
+	if driver == DriverSQLite {
+		if strings.TrimSpace(asString(cfg["database"])) == "" {
+			errors = append(errors, "数据库文件路径不能为空")
+		}
+		return errors
+	}
 	for _, field := range []string{"host", "port", "username", "password", "database"} {
 		if asString(cfg[field]) == "" {
 			errors = append(errors, "数据库"+field+"不能为空")
@@ -87,9 +93,9 @@ func ValidateConfig(body map[string]any) (map[string]any, map[string]any) {
 }
 
 // testDatabaseConnection opens a root DSN without a database name, pings
-// MySQL, and optionally checks Redis without failing the install on Redis.
+// the target engine, and optionally checks Redis without failing the install.
 func testDatabaseConnection(ctx context.Context, cfg map[string]any) (map[string]any, error) {
-	pool, err := openMySQLPool(cfg, "")
+	pool, err := openPool(cfg, "")
 	if err != nil {
 		return nil, err
 	}
@@ -119,24 +125,6 @@ func testDatabaseConnection(ctx context.Context, cfg map[string]any) (map[string
 		"redis_connected": redisConnected,
 		"message":         message,
 	}, nil
-}
-
-// openMySQLPool builds a safe mysql.Config DSN (no SQL/DSN injection).
-func openMySQLPool(cfg map[string]any, database string) (*sql.DB, error) {
-	host := strings.TrimSpace(asString(cfg["host"]))
-	port := firstNonBlank(asString(cfg["port"]), "3306")
-
-	mysqlCfg := mysql.Config{
-		User:                 asString(cfg["username"]),
-		Passwd:               asString(cfg["password"]),
-		Net:                  "tcp",
-		Addr:                 net.JoinHostPort(host, port),
-		DBName:               database,
-		AllowNativePasswords: true,
-		Timeout:              5 * time.Second,
-	}
-
-	return sql.Open("mysql", mysqlCfg.FormatDSN())
 }
 
 // pingRedis performs a minimal RESP AUTH/PING probe without adding a driver.

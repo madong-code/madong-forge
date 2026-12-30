@@ -294,8 +294,14 @@ func LoadMorphTarget(ctx context.Context, table string, id int64) (map[string]an
 	if !morphTablePattern.MatchString(table) || id <= 0 || !hasDatabaseContext(ctx) {
 		return nil, nil
 	}
+	dialect := db.From(ctx).Dialect()
+	placeholder := "?"
+	if dialect == db.Postgres {
+		placeholder = "$1"
+	}
 	sqlRows, err := db.From(ctx).QueryContext(ctx,
-		fmt.Sprintf("SELECT * FROM `%s` WHERE `id` = ? LIMIT 1", table), id)
+		fmt.Sprintf("SELECT * FROM %s WHERE %s = %s LIMIT 1",
+			dialect.Quote(table), dialect.Quote("id"), placeholder), id)
 	if err != nil {
 		return nil, err
 	}

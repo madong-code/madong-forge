@@ -108,9 +108,10 @@ func SaveDatabaseConfig(cfg, rawBody map[string]any) error {
 	if host == "" {
 		host = "127.0.0.1"
 	}
+	driver := databaseDriver(cfg)
 	port := asString(cfg["port"])
 	if port == "" {
-		port = "3306"
+		port = defaultPort(driver)
 	}
 	database := asString(cfg["database"])
 	username := asString(cfg["username"])
@@ -118,18 +119,14 @@ func SaveDatabaseConfig(cfg, rawBody map[string]any) error {
 	prefix := asString(cfg["prefix"])
 
 	values := map[string]string{
-		"DB_HOST":     host,
-		"DB_PORT":     port,
-		"DB_DATABASE": database,
-		"DB_USERNAME": username,
-		"DB_PASSWORD": password,
-		"DB_PREFIX":   prefix,
-		"DATABASE_URL": (&url.URL{
-			Scheme: "mysql",
-			User:   url.UserPassword(username, password),
-			Host:   net.JoinHostPort(host, port),
-			Path:   "/" + database,
-		}).String(),
+		"DB_CONNECTION": driver,
+		"DB_HOST":       host,
+		"DB_PORT":       port,
+		"DB_DATABASE":   database,
+		"DB_USERNAME":   username,
+		"DB_PASSWORD":   password,
+		"DB_PREFIX":     prefix,
+		"DATABASE_URL":  databaseURL(cfg),
 	}
 
 	redis := redisParams(rawBody)
@@ -159,14 +156,22 @@ func firstNonBlank(values ...string) string {
 	return ""
 }
 
-// databaseURL builds the framework's mysql:// connection URL for a config map.
+// databaseURL builds the framework connection URL for the selected driver.
 func databaseURL(cfg map[string]any) string {
-	host := firstNonBlank(asString(cfg["host"]), "127.0.0.1")
-	port := firstNonBlank(asString(cfg["port"]), "3306")
+	driver := databaseDriver(cfg)
 	database := asString(cfg["database"])
+	if driver == DriverSQLite {
+		return "sqlite:" + database
+	}
+	host := firstNonBlank(asString(cfg["host"]), "127.0.0.1")
+	port := firstNonBlank(asString(cfg["port"]), defaultPort(driver))
+	scheme := driver
+	if driver == DriverMySQL && strings.EqualFold(strings.TrimSpace(asString(cfg["driver"])), "mariadb") {
+		scheme = "mariadb"
+	}
 
 	return (&url.URL{
-		Scheme: "mysql",
+		Scheme: scheme,
 		User:   url.UserPassword(asString(cfg["username"]), asString(cfg["password"])),
 		Host:   net.JoinHostPort(host, port),
 		Path:   "/" + database,
