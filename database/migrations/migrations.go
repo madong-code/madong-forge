@@ -15,4 +15,5 @@ var All = []db.Migration{
 	{Name: "0000_01_01_000005_create_generate_tables", Run: createGenerateTables},
 	{Name: "0000_01_01_000006_create_web_tables", Run: createWebTables},
 	{Name: "0000_01_01_000007_create_review_tables", Run: createReviewTables},
+	{Name: "0000_01_01_000008_create_frontend_member_tables", Run: createFrontendMemberTables},
 }

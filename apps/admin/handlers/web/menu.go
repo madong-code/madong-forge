@@ -3,7 +3,7 @@ package web
 import (
 	"context"
 	"go.laravel.com/web"
-	svcweb "madong/apps/api/services/web"
+	svcweb "madong/apps/admin/services/web"
 	"madong/apps/shared/models"
 	"madong/core/crud"
 	"madong/core/foundation/envelope"
