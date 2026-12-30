@@ -57,11 +57,22 @@ func Store(ctx context.Context) KV {
 }
 
 func externalRedis() goredis.UniversalClient {
+	client := redisClientFromEnv()
+	if client == nil {
+		return nil
+	}
 	fallbackMu.Lock()
 	defer fallbackMu.Unlock()
 	if fallbackClient != nil {
 		return fallbackClient
 	}
+	fallbackClient = client
+	return fallbackClient
+}
+
+// redisClientFromEnv builds the Redis client from REDIS_URL/REDIS_HOST and
+// returns nil when unconfigured or unreachable.
+func redisClientFromEnv() goredis.UniversalClient {
 	url := strings.TrimSpace(os.Getenv("REDIS_URL"))
 	host := strings.TrimSpace(os.Getenv("REDIS_HOST"))
 	if url == "" && host == "" {
@@ -82,6 +93,10 @@ func externalRedis() goredis.UniversalClient {
 		if err != nil {
 			return nil
 		}
+		// Older .env files carry a bare REDIS_URL without credentials plus a
+		// separate REDIS_PASSWORD; fill the password in so NOAUTH doesn't leak
+		// as an opaque 500 on the ws ticket endpoint.
+		fillRedisPassword(parsed)
 		opts = parsed
 	} else if host != "" {
 		port := strings.TrimSpace(os.Getenv("REDIS_PORT"))
@@ -98,7 +113,7 @@ func externalRedis() goredis.UniversalClient {
 		}
 		opts = &goredis.Options{
 			Addr:     net.JoinHostPort(host, port),
-			Password: os.Getenv("REDIS_PASSWORD"),
+			Password: envPassword(),
 		}
 	} else {
 		return nil
@@ -108,11 +123,31 @@ func externalRedis() goredis.UniversalClient {
 	pingCtx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 	if client.Ping(pingCtx).Err() == nil {
-		fallbackClient = client
-		return fallbackClient
+		return client
 	}
 	_ = client.Close()
 	return nil
+}
+
+// envPassword reads REDIS_PASSWORD from the process environment, falling back
+// to the same .env candidates used for REDIS_URL/REDIS_HOST.
+func envPassword() string {
+	if v := strings.TrimSpace(os.Getenv("REDIS_PASSWORD")); v != "" {
+		return v
+	}
+	for _, name := range envCandidates() {
+		if v := strings.TrimSpace(readEnvFile(name, "REDIS_PASSWORD")); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func fillRedisPassword(opts *goredis.Options) {
+	if opts == nil || opts.Password != "" {
+		return
+	}
+	opts.Password = envPassword()
 }
 
 func safeRedisFrom(ctx context.Context) (client goredis.UniversalClient) {

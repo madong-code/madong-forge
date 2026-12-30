@@ -37,3 +37,34 @@ func TestSaveDatabaseConfigKeepsRedisIndependent(t *testing.T) {
 		}
 	}
 }
+
+func TestSaveDatabaseConfigEmbedsRedisPasswordInURL(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("APP_BASE_PATH", dir)
+	envFile := filepath.Join(dir, ".env")
+	if err := os.WriteFile(envFile, []byte("REDIS_URL=redis://127.0.0.1:6379\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	dbCfg := map[string]any{
+		"host": "127.0.0.1", "port": "3306", "username": "root",
+		"password": "root", "database": "madong_go",
+	}
+	rawBody := map[string]any{
+		"redis": map[string]any{"host": "127.0.0.1", "port": "6379", "password": "s3cr3t"},
+	}
+	if err := SaveDatabaseConfig(dbCfg, rawBody); err != nil {
+		t.Fatal(err)
+	}
+
+	content, err := os.ReadFile(envFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(content)
+	for _, want := range []string{"REDIS_URL=redis://:s3cr3t@127.0.0.1:6379", "REDIS_PASSWORD=s3cr3t\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("expected %q in .env:\n%s", want, text)
+		}
+	}
+}

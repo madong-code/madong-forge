@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	goredis "github.com/redis/go-redis/v9"
 	aicfg "madong/plugin/ai/internal/config"
 )
 
@@ -146,5 +147,21 @@ func TestDocxPdfAndTableAnalysis(t *testing.T) {
 	summary := (FileAnalysis{}).AnalyzeTable("data.csv", table)
 	if !strings.Contains(summary, "合计=30") {
 		t.Fatalf("unexpected analysis summary: %s", summary)
+	}
+}
+
+func TestFillRedisPasswordFromEnv(t *testing.T) {
+	t.Setenv("REDIS_URL", "redis://127.0.0.1:6379")
+	t.Setenv("REDIS_PASSWORD", "redis-secret")
+	opts := &goredis.Options{}
+	fillRedisPassword(opts)
+	if opts.Password != "redis-secret" {
+		t.Fatalf("fillRedisPassword = %q, want redis-secret", opts.Password)
+	}
+
+	opts = &goredis.Options{Password: "from-url"}
+	fillRedisPassword(opts)
+	if opts.Password != "from-url" {
+		t.Fatalf("fillRedisPassword overwrote URL password: %q", opts.Password)
 	}
 }

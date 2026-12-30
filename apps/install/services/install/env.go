@@ -139,12 +139,24 @@ func SaveDatabaseConfig(cfg, rawBody map[string]any) error {
 	values["REDIS_HOST"] = redisHost
 	values["REDIS_PORT"] = redisPort
 	values["REDIS_PASSWORD"] = redisPassword
-	values["REDIS_URL"] = (&url.URL{
-		Scheme: "redis",
-		Host:   net.JoinHostPort(redisHost, redisPort),
-	}).String()
+	values["REDIS_URL"] = redisURL(redisHost, redisPort, redisPassword)
 
 	return writeEnvFile(replaceEnvValues(content, values))
+}
+
+// redisURL builds the connection URL the Go framework and the AI plugin read
+// from REDIS_URL. The password must be embedded (url.UserPassword) because
+// the framework's redis driver and the AI plugin only read REDIS_URL, not
+// REDIS_PASSWORD; a protected Redis server otherwise answers NOAUTH.
+func redisURL(host, port, password string) string {
+	u := &url.URL{
+		Scheme: "redis",
+		Host:   net.JoinHostPort(host, port),
+	}
+	if password = strings.TrimSpace(password); password != "" {
+		u.User = url.UserPassword("", password)
+	}
+	return u.String()
 }
 
 func firstNonBlank(values ...string) string {

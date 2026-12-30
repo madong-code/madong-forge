@@ -1,7 +1,10 @@
 package bootstrap
 
 import (
+	"strings"
+
 	laravel "go.laravel.com"
+	laravelconfig "go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/mysql"
 	"go.laravel.com/db/postgres"
@@ -34,5 +37,30 @@ func Options() laravel.Options {
 		},
 		LogHandler: ConsoleLogHandler,
 		Drivers:    []db.Driver{mysql.Driver, postgres.Driver, sqlite.Driver},
+		Configure:  configureDatabase,
+	}
+}
+
+// configureDatabase keeps the legacy DB_CONNECTION=<driver> setting working.
+// go.laravel.com resolves DB_CONNECTION against Database.Connections and
+// refuses to start when the name is not registered, while the install wizard
+// and existing .env files still write DB_CONNECTION=mysql. Register the
+// driver name as an alias of the embedded DATABASE_URL connection.
+func configureDatabase(cfg *laravelconfig.Config, _ *laravelconfig.Env) {
+	name := strings.TrimSpace(cfg.Database.Default)
+	if name == "" {
+		return
+	}
+	if cfg.Database.Connections == nil {
+		cfg.Database.Connections = map[string]laravelconfig.Connection{}
+	}
+	if _, ok := cfg.Database.Connections[name]; ok {
+		return
+	}
+	switch strings.ToLower(name) {
+	case "mysql", "mariadb", "postgres", "postgresql", "sqlite":
+		cfg.Database.Connections[name] = cfg.Database.Connection
+	default:
+		return
 	}
 }
