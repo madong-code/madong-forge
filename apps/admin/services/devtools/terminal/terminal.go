@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"go.laravel.com/db"
+	"io"
 	"madong/config"
 	"madong/core/foundation/snowflake"
 	"os"
@@ -30,19 +31,27 @@ const (
 	execTimeout = 5 * time.Minute
 )
 
+// distPublish describes a post-build copy from a frontend dist directory into
+// the served public/ directory (mirroring the PHP terminal build command).
+type distPublish struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
 // commandSpec is one fixed, non-interactive argv vector. User input never
 // reaches a shell; only catalog keys and a known package-manager token are
 // substituted into a fixed template.
 type commandSpec struct {
-	Key         string   `json:"key,omitempty"`
-	Name        string   `json:"name"`
-	Group       string   `json:"group"`
-	Description string   `json:"description"`
-	Args        []string `json:"args,omitempty"`         // fixed argv (nil when PMOp is used)
-	WindowsArgs []string `json:"windows_args,omitempty"` // optional Windows argv override
-	UnixArgs    []string `json:"unix_args,omitempty"`    // optional non-Windows argv override
-	PMOp        string   `json:"pm_op,omitempty"`        // install / build, resolved through pmTemplates
-	Cwd         string   `json:"cwd"`                    // {backend_root} or {project_root}/...
+	Key         string       `json:"key,omitempty"`
+	Name        string       `json:"name"`
+	Group       string       `json:"group"`
+	Description string       `json:"description"`
+	Args        []string     `json:"args,omitempty"`         // fixed argv (nil when PMOp is used)
+	WindowsArgs []string     `json:"windows_args,omitempty"` // optional Windows argv override
+	UnixArgs    []string     `json:"unix_args,omitempty"`    // optional non-Windows argv override
+	PMOp        string       `json:"pm_op,omitempty"`        // install / build, resolved through pmTemplates
+	Cwd         string       `json:"cwd"`                    // {backend_root} or {project_root}/...
+	PublishDist *distPublish `json:"publish_dist,omitempty"` // optional post-success dist publish
 }
 
 // pmTemplates maps a known package manager + operation to a fixed argv vector.
@@ -266,7 +275,8 @@ func buildCatalog() map[string]commandSpec {
 
 		// build group: Go build + admin frontend build
 		{Key: "build.server", Name: "构建Server后端", Group: "build", Description: "构建Server后端", Args: []string{"go", "build", "./..."}, Cwd: "{backend_root}"},
-		{Key: "build.admin", Name: "构建Admin前端", Group: "build", Description: "构建Admin前端", PMOp: "build", Cwd: "{project_root}/template/admin"},
+		{Key: "build.admin", Name: "构建Admin前端", Group: "build", Description: "构建Admin前端", PMOp: "build", Cwd: "{project_root}/template/admin",
+			PublishDist: &distPublish{From: "{project_root}/template/admin/dist", To: "{backend_root}/public/admin"}},
 
 		// custom group: diagnostics and Go CLI maintenance commands
 		{Key: "custom.test", Name: "测试命令", Group: "custom", Description: "测试自定义命令", Args: []string{"echo", "Hello, World!"}, Cwd: "{backend_root}"},
@@ -535,13 +545,15 @@ func Commands(ctx context.Context) ([]map[string]any, error) {
 
 // Resolved is a concrete, safe command ready to execute.
 type Resolved struct {
-	Key       string
-	Name      string
-	Display   string
-	Args      []string
-	Dir       string
-	ExtraPath string // toolchain directory appended to PATH for child processes
-	Timeout   time.Duration
+	Key         string
+	Name        string
+	Display     string
+	Args        []string
+	Dir         string
+	ExtraPath   string // toolchain directory appended to PATH for child processes
+	PublishFrom string // optional built dist directory to publish after success
+	PublishTo   string // optional served public/ destination
+	Timeout     time.Duration
 }
 
 // Resolve validates a command key (including the frontend's optional
@@ -614,14 +626,22 @@ func Resolve(ctx context.Context, key, backendRoot string) (Resolved, error) {
 		timeout = execTimeout
 	}
 
+	var publishFrom, publishTo string
+	if spec.PublishDist != nil {
+		publishFrom = filepath.FromSlash(replacer.Replace(strings.TrimSpace(spec.PublishDist.From)))
+		publishTo = filepath.FromSlash(replacer.Replace(strings.TrimSpace(spec.PublishDist.To)))
+	}
+
 	return Resolved{
-		Key:       baseKey,
-		Name:      spec.Name,
-		Display:   strings.Join(args, " "),
-		Args:      args,
-		Dir:       dir,
-		ExtraPath: extraPath,
-		Timeout:   timeout,
+		Key:         baseKey,
+		Name:        spec.Name,
+		Display:     strings.Join(args, " "),
+		Args:        args,
+		Dir:         dir,
+		ExtraPath:   extraPath,
+		PublishFrom: publishFrom,
+		PublishTo:   publishTo,
+		Timeout:     timeout,
 	}, nil
 }
 
@@ -721,6 +741,18 @@ func ExecuteResolved(ctx context.Context, resolved Resolved, sink OutputSink) (E
 		}
 	}
 
+	// Frontend builds land in template/<app>/dist, while /admin serves
+	// backend/public/admin. Publish the built assets on success so the terminal
+	// "重新发布" flow matches the PHP version without a manual copy or restart.
+	if err == nil && resolved.PublishFrom != "" && resolved.PublishTo != "" {
+		if publishErr := publishBuiltDist(resolved.PublishFrom, resolved.PublishTo); publishErr != nil {
+			collect([]byte("\n构建产物同步失败: " + publishErr.Error()))
+			exitCode = 1
+		} else {
+			collect([]byte("\n已同步构建产物到 " + resolved.PublishTo))
+		}
+	}
+
 	mu.Lock()
 	output := strings.TrimRight(buf.String(), "\r\n")
 	mu.Unlock()
@@ -733,6 +765,80 @@ func ExecuteResolved(ctx context.Context, resolved Resolved, sink OutputSink) (E
 	}
 
 	return ExecResult{Success: exitCode == 0, Message: message, ExitCode: exitCode, Output: output}, nil
+}
+
+// publishBuiltDist replaces the served public/ directory with the freshly
+// built frontend dist directory. Refuses missing or incomplete dist output
+// and overlapping source/destination paths to avoid deleting the source.
+func publishBuiltDist(from, to string) error {
+	from, to = filepath.Clean(from), filepath.Clean(to)
+	info, err := os.Stat(from)
+	if err != nil || !info.IsDir() {
+		return fmt.Errorf("构建目录不存在: %s", from)
+	}
+	if _, err := os.Stat(filepath.Join(from, "index.html")); err != nil {
+		return fmt.Errorf("构建目录缺少 index.html: %s", from)
+	}
+	if from == to || strings.HasPrefix(to, from+string(os.PathSeparator)) {
+		return errors.New("构建产物目标目录不能与源目录重叠")
+	}
+
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(to); err != nil {
+		return err
+	}
+	if err := copyDistTree(from, to); err != nil {
+		return fmt.Errorf("复制构建产物失败: %w", err)
+	}
+	return nil
+}
+
+func copyDistTree(from, to string) error {
+	if err := os.MkdirAll(to, 0o755); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(from)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		src := filepath.Join(from, entry.Name())
+		dst := filepath.Join(to, entry.Name())
+		if entry.IsDir() {
+			if err := copyDistTree(src, dst); err != nil {
+				return err
+			}
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			continue
+		}
+		in, err := os.Open(src)
+		if err != nil {
+			return err
+		}
+		out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, info.Mode().Perm())
+		if err != nil {
+			_ = in.Close()
+			return err
+		}
+		_, copyErr := io.Copy(out, in)
+		closeErr := out.Close()
+		_ = in.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+	}
+	return nil
 }
 
 // withPathEnv prepends extra to the PATH entry of the inherited environment,

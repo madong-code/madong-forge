@@ -159,3 +159,77 @@ func TestDefaultConfigDoesNotShareMaps(t *testing.T) {
 		t.Fatal("defaultConfig shared registries map with staticTerminal.Defaults")
 	}
 }
+
+func TestPublishBuiltDistAndExecuteResolved(t *testing.T) {
+	spec := staticTerminal.Commands["build.admin"]
+	if spec.PublishDist == nil || spec.PublishDist.From != "{project_root}/template/admin/dist" ||
+		spec.PublishDist.To != "{backend_root}/public/admin" {
+		t.Fatalf("build.admin publish_dist not configured: %+v", spec)
+	}
+
+	root := t.TempDir()
+	dist := filepath.Join(root, "template", "admin", "dist")
+	public := filepath.Join(root, "backend", "public", "admin")
+	if err := os.MkdirAll(filepath.Join(dist, "js"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dist, "index.html"), []byte("v1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dist, "js", "app.js"), []byte("console.log(1)"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(public, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(public, "stale.js"), []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	args := []string{"echo", "build ok"}
+	if runtime.GOOS == "windows" {
+		args = []string{"cmd", "/c", "echo build ok"}
+	}
+	result, err := ExecuteResolved(context.Background(), Resolved{
+		Key:         "build.admin",
+		Name:        "构建Admin前端",
+		Display:     strings.Join(args, " "),
+		Args:        args,
+		Dir:         dist,
+		PublishFrom: dist,
+		PublishTo:   public,
+		Timeout:     execTimeout,
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Success || !strings.Contains(result.Output, "已同步构建产物到") {
+		t.Fatalf("publish did not succeed: %+v", result)
+	}
+	if _, err := os.Stat(filepath.Join(public, "stale.js")); !os.IsNotExist(err) {
+		t.Fatal("stale public asset was not replaced")
+	}
+	index, err := os.ReadFile(filepath.Join(public, "index.html"))
+	if err != nil || string(index) != "v1" {
+		t.Fatalf("published index.html mismatch: %q (%v)", index, err)
+	}
+	if _, err := os.Stat(filepath.Join(public, "js", "app.js")); err != nil {
+		t.Fatalf("published nested asset missing: %v", err)
+	}
+
+	// Missing dist must fail the command rather than silently leaving old assets.
+	result, err = ExecuteResolved(context.Background(), Resolved{
+		Key:         "build.admin",
+		Args:        args,
+		Dir:         dist,
+		PublishFrom: filepath.Join(root, "missing-dist"),
+		PublishTo:   public,
+		Timeout:     execTimeout,
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Success || !strings.Contains(result.Output, "构建产物同步失败") {
+		t.Fatalf("missing dist should fail publish: %+v", result)
+	}
+}

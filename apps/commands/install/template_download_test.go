@@ -45,6 +45,40 @@ func TestTemplateDownloadConfigAndTargets(t *testing.T) {
 	}
 }
 
+func TestWorkspaceRootWithRenamedBackendDirectory(t *testing.T) {
+	t.Setenv("MADONG_WORKSPACE_ROOT", "")
+	t.Setenv("MADONG_PLUGIN_MODE", "auto")
+
+	workspace := t.TempDir()
+	backend := filepath.Join(workspace, "madong-server")
+	subdir := filepath.Join(backend, "apps", "commands", "install")
+	for _, dir := range []string{
+		filepath.Join(backend, "config"),
+		filepath.Join(workspace, "template", "admin"),
+		subdir,
+	} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	original := config.Get()
+	t.Cleanup(func() { config.LoadFrom(original.BasePath) })
+
+	config.LoadFrom(backend)
+	t.Chdir(backend)
+	if got := workspaceRoot(); got != filepath.Clean(workspace) {
+		t.Fatalf("workspaceRoot from backend root = %q, want %q", got, workspace)
+	}
+	t.Chdir(subdir)
+	if got := workspaceRoot(); got != filepath.Clean(workspace) {
+		t.Fatalf("workspaceRoot from subdir = %q, want %q", got, workspace)
+	}
+	t.Setenv("MADONG_WORKSPACE_ROOT", filepath.Join(workspace, "custom"))
+	if got := workspaceRoot(); got != filepath.Join(workspace, "custom") {
+		t.Fatalf("workspaceRoot override = %q", got)
+	}
+}
+
 func TestDownloadConfigLoadsFromRootConfig(t *testing.T) {
 	base := t.TempDir()
 	local := `{"install":{"download":{"mirror":"gitee","admin_variant":"aura","mirrors":{"gitee":{"repositories":{"aura":"https://example.com/custom.git"}}}}}}`

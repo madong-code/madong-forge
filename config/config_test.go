@@ -63,6 +63,39 @@ func TestBinaryModeAnchorsProjectPath(t *testing.T) {
 	}
 }
 
+func TestWorkspaceRootIgnoresBackendDirectoryName(t *testing.T) {
+	t.Setenv("MADONG_PLUGIN_MODE", "auto")
+
+	workspace := t.TempDir()
+	backend := filepath.Join(workspace, "madong-server")
+	if err := os.MkdirAll(filepath.Join(backend, "config"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(workspace, "template", "admin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := config.LoadFrom(backend)
+	if got, want := config.WorkspaceRoot(backend, false), workspace; got != want {
+		t.Fatalf("WorkspaceRoot = %q, want %q", got, want)
+	}
+	if got, want := cfg.ProjectPath("template/admin/src/plugin"), filepath.Join(workspace, "template", "admin", "src", "plugin"); got != want {
+		t.Fatalf("ProjectPath = %q, want %q", got, want)
+	}
+
+	// Self-contained deployment with template/ inside the application root.
+	selfContained := filepath.Join(workspace, "deployed")
+	if err := os.MkdirAll(filepath.Join(selfContained, "template", "admin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := config.WorkspaceRoot(selfContained, false); got != selfContained {
+		t.Fatalf("self-contained WorkspaceRoot = %q, want %q", got, selfContained)
+	}
+	if got := config.WorkspaceRoot(backend, true); got != backend {
+		t.Fatalf("binary WorkspaceRoot = %q, want %q", got, backend)
+	}
+}
+
 func TestInstallDownloadDefaultsEmbedded(t *testing.T) {
 	dl := config.LoadFrom(t.TempDir()).Install.Download
 	if dl.Mirror != "github" || dl.Method != "git" || dl.DefaultBranch != "main" {

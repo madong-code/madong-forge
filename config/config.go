@@ -284,24 +284,38 @@ func (c *Config) Abs(p string) string {
 	return filepath.Join(base, filepath.FromSlash(p))
 }
 
+// WorkspaceRoot resolves the project root holding template/admin and
+// template/web from a backend (or deployed application) root. Detection is
+// based on the actual directory layout rather than the folder name, so the
+// backend directory can be renamed freely.
+//
+//   - binary mode: templates, if any, stay inside the application root;
+//   - self-contained layout (<base>/template exists): the application root;
+//   - standard source layout: the parent of <base>, where template/ is a
+//     sibling of the backend directory.
+func WorkspaceRoot(base string, binary bool) string {
+	if base == "" {
+		base, _ = os.Getwd()
+	}
+	base = filepath.Clean(base)
+	if binary {
+		return base
+	}
+	if info, err := os.Stat(filepath.Join(base, "template")); err == nil && info.IsDir() {
+		return base
+	}
+	return filepath.Dir(base)
+}
+
 // ProjectPath resolves a configured path relative to the workspace root that
-// holds template/admin and template/web (the parent of backend/). In binary
-// mode there is no sibling template/ project, so paths stay anchored inside
-// the backend root instead of escaping to its parent.
+// holds template/admin and template/web. In binary mode there is no sibling
+// template/ project, so paths stay anchored inside the backend root instead of
+// escaping to its parent.
 func (c *Config) ProjectPath(p string) string {
 	if filepath.IsAbs(p) {
 		return filepath.Clean(p)
 	}
-	base := c.BasePath
-	if base == "" {
-		base, _ = os.Getwd()
-	}
-	root := base
-	if !isBinaryMode(c) {
-		if _, err := os.Stat(filepath.Join(base, "template")); err == nil {
-			root = filepath.Dir(base)
-		}
-	}
+	root := WorkspaceRoot(c.BasePath, isBinaryMode(c))
 	return filepath.Join(root, filepath.FromSlash(p))
 }
 

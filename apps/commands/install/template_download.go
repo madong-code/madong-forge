@@ -162,8 +162,10 @@ func parseTemplateArgs(args []string) (downloadOptions, error) {
 	return opts, nil
 }
 
-// workspaceRoot resolves the parent of backend/ (where template/ lives), or
-// honors MADONG_WORKSPACE_ROOT when set.
+// workspaceRoot resolves the workspace root holding template/ (the parent of
+// the backend directory in the standard layout), or honors
+// MADONG_WORKSPACE_ROOT when set. Detection is layout-based so renaming the
+// backend directory does not change where templates are downloaded.
 func workspaceRoot() string {
 	if override := strings.TrimSpace(os.Getenv("MADONG_WORKSPACE_ROOT")); override != "" {
 		return override
@@ -172,10 +174,14 @@ func workspaceRoot() string {
 	if err != nil {
 		return "."
 	}
-	if filepath.Base(cwd) == "backend" {
-		return filepath.Dir(cwd)
+	base := cwd
+	if cfg := config.Get(); cfg != nil && cfg.BasePath != "" {
+		if rel, err := filepath.Rel(cfg.BasePath, cwd); err == nil &&
+			rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			base = cfg.BasePath
+		}
 	}
-	return cwd
+	return config.WorkspaceRoot(base, config.Get().IsBinaryMode())
 }
 
 func resolveConfig(opts downloadOptions) (downloadConfig, string, mirrorConfig, error) {
@@ -298,7 +304,7 @@ func reverse(in []string) []string {
 }
 
 // DownloadTemplates clones or downloads the selected templates into root.
-// An empty root resolves to the workspace parent of backend/.
+// An empty root resolves to the workspace root holding template/.
 func DownloadTemplates(ctx context.Context, root string, opts downloadOptions, log func(string)) error {
 	if log == nil {
 		log = func(string) {}

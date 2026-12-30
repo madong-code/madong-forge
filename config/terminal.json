@@ -78,7 +78,11 @@
       "description": "构建Admin前端",
       "group": "build",
       "cwd": "{project_root}/template/admin",
-      "pm_op": "build"
+      "pm_op": "build",
+      "publish_dist": {
+        "from": "{project_root}/template/admin/dist",
+        "to": "{backend_root}/public/admin"
+      }
     },
     "custom.test": {
       "name": "测试命令",
