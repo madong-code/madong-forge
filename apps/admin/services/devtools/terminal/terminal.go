@@ -327,7 +327,54 @@ func defaultConfig() Config {
 
 	cfg := staticTerminal.Defaults
 	cfg.Whitelist = keys
+	// LoadConfig unmarshals persisted JSON into this struct, which writes into
+	// existing non-nil maps. Sharing maps with staticTerminal.Defaults would
+	// cause concurrent map writes across simultaneous requests.
+	cfg.PackageManagers = clonePackageManagers(staticTerminal.Defaults.PackageManagers)
+	cfg.Registries = cloneAnyMap(staticTerminal.Defaults.Registries)
+	cfg.FrontendPrograms = cloneAnyValue(staticTerminal.Defaults.FrontendPrograms)
 	return cfg
+}
+
+func clonePackageManagers(src map[string]map[string]string) map[string]map[string]string {
+	if src == nil {
+		return nil
+	}
+	out := make(map[string]map[string]string, len(src))
+	for key, inner := range src {
+		copied := make(map[string]string, len(inner))
+		for k, v := range inner {
+			copied[k] = v
+		}
+		out[key] = copied
+	}
+	return out
+}
+
+func cloneAnyMap(src map[string]any) map[string]any {
+	if src == nil {
+		return nil
+	}
+	out := make(map[string]any, len(src))
+	for key, value := range src {
+		out[key] = cloneAnyValue(value)
+	}
+	return out
+}
+
+func cloneAnyValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		return cloneAnyMap(typed)
+	case []any:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = cloneAnyValue(item)
+		}
+		return out
+	default:
+		return value
+	}
 }
 
 // LoadConfig reads the persisted terminal config, falling back to defaults.

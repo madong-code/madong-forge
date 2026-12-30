@@ -2,10 +2,12 @@ package terminal
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 
 	"madong/config"
@@ -130,5 +132,30 @@ func TestExecuteResolvedWithConfiguredExtraPath(t *testing.T) {
 	}
 	if !result.Success || !strings.Contains(result.Output, "configured-toolchain-ok") {
 		t.Fatalf("command did not use configured extra_path: %+v / %q", result, output.String())
+	}
+}
+
+func TestDefaultConfigDoesNotShareMaps(t *testing.T) {
+	const payload = `{"package_managers":{"npm":{"install":"npm i"}},"registries":{"npm":"https://example.test"}}`
+	var wg sync.WaitGroup
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			cfg := defaultConfig()
+			if err := json.Unmarshal([]byte(payload), &cfg); err != nil {
+				t.Errorf("unmarshal config: %v", err)
+			}
+			cfg.PackageManagers["probe"] = map[string]string{"op": "x"}
+			cfg.Registries["probe"] = "x"
+		}()
+	}
+	wg.Wait()
+
+	if _, ok := staticTerminal.Defaults.PackageManagers["probe"]; ok {
+		t.Fatal("defaultConfig shared package_managers map with staticTerminal.Defaults")
+	}
+	if _, ok := staticTerminal.Defaults.Registries["probe"]; ok {
+		t.Fatal("defaultConfig shared registries map with staticTerminal.Defaults")
 	}
 }
