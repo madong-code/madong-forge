@@ -18,10 +18,12 @@ type routeTarget struct {
 }
 
 var domainTargets = []routeTarget{
-	{"GET", []string{"terminal", "commands"}, "terminal:config:commands", Commands},
-	{"GET", []string{"terminal", "config"}, "terminal:config:read", Config},
-	{"POST", []string{"terminal", "config"}, "terminal:config:update", SaveConfig},
-	{"PUT", []string{"terminal", "config"}, "terminal:config:update", SaveConfig},
+	// Token-only endpoints: the terminal group already runs JWTAuth, so an
+	// empty permission skips the RBAC check while still requiring login.
+	{"GET", []string{"terminal", "commands"}, "", Commands},
+	{"GET", []string{"terminal", "config"}, "", Config},
+	{"POST", []string{"terminal", "config"}, "", SaveConfig},
+	{"PUT", []string{"terminal", "config"}, "", SaveConfig},
 	{"POST", []string{"terminal", "execute"}, "terminal:exec", Execute},
 	{"GET", []string{"terminal"}, "terminal:exec", Index},
 }

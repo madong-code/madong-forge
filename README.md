@@ -3,8 +3,8 @@
 [English](README.en.md) | 简体中文
 
 Madong Admin GO 是基于 [laravel/go](https://github.com/laravel/go)（`0.x`）与
-`go.laravel.com v0.7.0` 构建的 laravel-go 实现；接口契约同步支持 madong PHP 版前端模板，
-提供后台 API、PHP 前台 `/api/*` 移植接口、安装向导、多套 UI、内置 MCP 与 AI 工作台：
+`go.laravel.com v0.7.0` 构建的 laravel-go 实现；接口契约支持配套管理端与前台前端模板，
+提供后台 API、前台 `/api/*` 接口、安装向导、多套 UI、内置 MCP 与 AI 工作台：
 
 - `/adminapi/*` 后台 JSON API、`/api/*` 前台接口（81 条，含会员 JWT）与 `/up` 健康检查
 - `/install/*` 安装向导、`/upload/*` 文件访问
@@ -88,6 +88,67 @@ go test ./...
 需要 Go 1.27+ 且 `go` 在 `PATH` 中，`scripts/cli.sh` 也会探测 `../.tools/go/bin`；
 使用自定义工具链时，执行原生 `go` 命令前请设置 `GOROOT` 与 `PATH`。
 
+### 构建发布二进制
+
+`scripts/build-binary.sh` 负责完整发布构建：生成插件 Go 导入、拷贝插件 Vue 页面到
+`template/admin/src/plugin/`、执行 `pnpm --dir template/admin build` 并把产物复制到
+`public/admin`，最后构建当前平台的可执行文件 `madong.exe`。交叉编译前先运行一次该脚本，
+确保 `public/admin`、`public/install` 与 `bootstrap/plugin_imports.go` 已就绪。
+
+在 `backend/` 下构建各平台独立二进制（无需 Node/pnpm）：
+
+```bash
+# Windows（当前平台）
+go build -o madong.exe .
+
+# Linux amd64（1Panel / 常见云服务器，静态链接）
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o madong_linux_amd64 .
+
+# Linux arm64（ARM 服务器）
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o madong_linux_arm64 .
+
+# macOS Apple Silicon
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o madong_darwin_arm64 .
+```
+
+发布包需将二进制与以下目录/文件放在同一运行目录：
+
+```text
+madong_linux_amd64
+.env
+config/
+public/admin/          # /admin 后台 SPA
+public/install/        # /install 安装向导 SPA
+public/logo.png
+public/favicon.ico
+plugin/ai/             # 含 config、resource 与静态资源
+plugin/demo/
+storage/
+```
+
+- 前端 SPA 从磁盘 `public/admin`、`public/install` 读取，不嵌入二进制；编译进二进制的仅
+  是 Go 代码与 `apps/admin/views`、`apps/admin/lang`、`apps/admin/routes/routes_meta.json`
+  等 `//go:embed` 资源，因此发布包必须携带上述 `public/` 目录。
+- 二进制运行目录及其上级不能存在 `go.mod`，否则 `config.Root()` 会向上定位到源码目录，
+  读错 `.env` 与 `config/`。
+- 二进制模式下建议在 `config.local.json` 设置 `{"plugin":{"mode":"binary"}}`
+  （或环境变量 `MADONG_PLUGIN_MODE=binary`），跳过模板落盘。
+- 容器内需监听 `0.0.0.0` 才能被宿主机端口映射访问；程序会自动检测容器环境，也可用
+  `SERVER_HOST=0.0.0.0`、`SERVER_PORT=8500`（或 `serve --host 0.0.0.0 --port 8500`）指定。
+- 1Panel 部署步骤见 [manual/guide/deploy/1panel.md](../manual/guide/deploy/1panel.md)。
+
+## 容器部署
+
+项目根目录内置 `docker-compose.yml`、`.dockerignore` 与 `backend/Dockerfile`（MySQL 8.0 + 应用），以项目根为构建上下文：
+
+```bash
+cd ..
+docker compose up --build -d
+# 首次访问 http://localhost:8500/install 完成安装向导
+```
+
+镜像构建阶段执行 `scripts/build-binary.sh`，安装 `template/admin` 依赖、烘焙插件 Vue 页面、构建 SPA 与 Go 二进制；运行时把 `./template/{admin,web,ai-client}` 挂载到容器的 `/opt/madong/template/*`，因此 `docker compose exec -T madong madong madong-download:template` 等命令可直接管理宿主机模板。数据持久化在 `mysql_data` 与 `madong_storage` 命名卷中；生产环境须通过环境变量或 `--env-file` 覆盖 `APP_KEY`、`JWT_SECRET` 与 MySQL 密码。详细说明见 [manual/guide/deploy/docker.md](../manual/guide/deploy/docker.md)。
+
 ## 目录结构
 
 按应用分组的四层架构（单租户，无 `apps/platform`）。`bootstrap/app.go` 通过
@@ -155,6 +216,16 @@ go test ./...
 MCP 配置位于 `config/mcp.json`，支持 `config.local.json` 与 `MADONG_MCP_*` 环境变量覆盖；
 更多架构约定见 `AGENTS.md`。
 
+### 演示环境（Playground）
+
+`config/playground.json` 与全局中间件 `Playground` 提供演示/沙盒环境保护：
+**默认关闭**，`PLAYGROUND_ENABLE=true`（或 `MADONG_PLAYGROUND_ENABLE=true`，两者同时存在时后者优先）才开启。开启后：
+
+- 默认方法 `PUT`/`POST`/`DELETE` 命中 `routes`（菜单、字典、回收站、系统配置、定时任务、限流、插件市场、Web 终端、AI 模型/知识库/流程等）即被拦截，返回 `{"code":-1,"msg":"演示环境,不支持当前操作"}`。
+- `route_methods` 按路由单独指定方法：`GET /adminapi/terminal`、插件 `install`/`uninstall`/`dependencies/install` 等 SSE 接口返回 `text/event-stream` 的 `event: error` 帧；`/system/admin`、`/system/role`、`/system/dept`、`/system/post` 只拦 `DELETE`，新增与编辑仍可用。
+- `bypass_uids` 默认 `[1]`（内置超级管理员）不受限制；未登录或令牌无效的请求不拦截，继续由 `JWTAuth` 返回 401。
+- 规则可用 `config.local.json` 的 `playground` 段覆盖，`message` 可自定义提示文案。
+
 插件 Go 代码放在 `plugin/<key>/internal/`（`handlers/`、`services/`、`models/`、`middleware/`、
 `routes/`、`commands/`、`enum/`、`lang/`、`mcp/`），与 `config/`、`resource/` 同级；
 Go 的 `internal` 规则阻止宿主与其他插件导入插件内部包，跨插件交互需通过 `core/plugin` 注册或共享数据表。
@@ -184,8 +255,8 @@ bash scripts/cli.sh serve --port 8500
 4 组 / 13 个固定 key）位于 `apps/admin/handlers/devtools/terminal` 与
 `apps/admin/services/devtools/terminal`。
 
-`madong.exe` 是 `bash scripts/build-binary.sh` 生成的发布二进制
-（等价于 `go build -o madong.exe .`），其名称与 Go `module` 名无关。
+`madong.exe` 是 `bash scripts/build-binary.sh` 生成的当前平台发布二进制，
+其名称与 Go `module` 名无关；跨平台构建见「构建发布二进制」。
 
 ### 前端模板与平台地址
 

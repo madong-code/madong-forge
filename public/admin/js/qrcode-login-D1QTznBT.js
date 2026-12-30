@@ -1,0 +1,1 @@
+import{Bn as e,Mn as t,Ur as n,or as r,un as i}from"./index-index-9VMs3OHX.js";import{t as a}from"./core-HuSYHjTq.js";import{d as o}from"./common-BH-5Z0UW.js";var s=e(i(i({},{name:`QrCodeLogin`}),{},{__name:`qrcode-login`,setup(e){return(e,i)=>(r(),t(n(o),{"login-path":n(a)},null,8,[`login-path`]))}}));export{s as default};

@@ -4,7 +4,7 @@
 
 Madong Admin GO is a laravel-go implementation built on
 [laravel/go](https://github.com/laravel/go) (`0.x`) and `go.laravel.com v0.7.0`.
-Its API contract stays in sync with madong PHP frontend templates, providing
+Its API contract supports companion admin and public frontend templates, providing
 backend APIs, an install wizard, static asset serving and MCP capabilities for
 Vue Vben Admin front ends:
 
@@ -52,6 +52,76 @@ go test ./...
 Requires Go 1.27+ with `go` on `PATH`; `scripts/cli.sh` also checks
 `../.tools/go/bin`. For a custom toolchain location, set `GOROOT` and `PATH`
 before raw `go` commands.
+
+### Building release binaries
+
+`scripts/build-binary.sh` performs the full release build: it discovers plugin Go
+packages, copies plugin Vue pages into `template/admin/src/plugin/`, runs
+`pnpm --dir template/admin build`, copies the output to `public/admin`, and
+compiles the binary for the current platform (`madong.exe` on Windows). Run it
+once before cross-compiling so `public/admin`, `public/install` and
+`bootstrap/plugin_imports.go` are up to date.
+
+Build standalone binaries for target platforms from `backend/` (no Node/pnpm needed):
+
+```bash
+# Windows (current platform)
+go build -o madong.exe .
+
+# Linux amd64 (1Panel / common cloud servers, statically linked)
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o madong_linux_amd64 .
+
+# Linux arm64
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o madong_linux_arm64 .
+
+# macOS Apple Silicon
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o madong_darwin_arm64 .
+```
+
+Ship the binary alongside these files and directories:
+
+```text
+madong_linux_amd64
+.env
+config/
+public/admin/          # /admin SPA
+public/install/        # /install wizard SPA
+public/logo.png
+public/favicon.ico
+plugin/ai/             # config, resource and static assets
+plugin/demo/
+storage/
+```
+
+- The SPAs are served from disk (`public/admin`, `public/install`), not embedded in
+  the binary; only Go code and `//go:embed` assets such as `apps/admin/views`,
+  `apps/admin/lang` and `apps/admin/routes/routes_meta.json` are compiled in.
+- The binary's working directory (and its parents) must not contain a `go.mod`,
+  otherwise `config.Root()` resolves to the source tree and reads the wrong `.env`/`config`.
+- In binary mode set `{"plugin":{"mode":"binary"}}` in `config.local.json`
+  (or `MADONG_PLUGIN_MODE=binary`) to skip template extraction.
+- Inside containers the process must listen on `0.0.0.0` for host port mapping;
+  container environments are detected automatically, or set
+  `SERVER_HOST=0.0.0.0` / `SERVER_PORT=8500` (`serve --host 0.0.0.0 --port 8500`).
+
+## Container deployment
+
+The project root ships `docker-compose.yml`, `.dockerignore` and `backend/Dockerfile`
+(MySQL 8.0 + app), using the project root as the build context:
+
+```bash
+cd ..
+docker compose up --build -d
+# Visit http://localhost:8500/install on first run
+```
+
+The build stage runs `backend/scripts/build-binary.sh` to install `template/admin`
+dependencies, bake plugin Vue pages, build the SPA and compile the Go binary. At
+runtime `./template/{admin,web,ai-client}` are bind-mounted at `/opt/madong/template/*`,
+so commands such as `docker compose exec -T madong madong madong-download:template`
+manage the host templates directly. Data is persisted in the `mysql_data` and
+`madong_storage` volumes; override `APP_KEY`, `JWT_SECRET` and MySQL passwords via
+environment variables or `--env-file` in production.
 
 ## Layout
 
@@ -127,6 +197,23 @@ and plugins register tools from `plugin/<key>/internal/mcp/` via
 `coremcp.Register` in `init()`. MCP configuration lives in `config/mcp.json`
 with `config.local.json` and `MADONG_MCP_*` overrides; see `AGENTS.md` for more
 architecture conventions.
+
+### Playground (demo) guard
+
+`config/playground.json` and the global `Playground` middleware provide demo/sandbox
+protection: **disabled by default**, enabled
+only by `PLAYGROUND_ENABLE=true` (or `MADONG_PLAYGROUND_ENABLE=true`, the latter
+wins when both are set). When enabled, `PUT`/`POST`/`DELETE` on the listed
+`routes` (menus, dictionaries, recycle bin, system config, crontab, gateway
+limits, plugin market, web terminal, AI model/knowledge/flow endpoints) return
+`{"code":-1,"msg":"演示环境,不支持当前操作"}`. `route_methods` narrows or
+extends per route: `GET /adminapi/terminal` and plugin
+`install`/`uninstall`/`dependencies/install` answer with a `text/event-stream`
+`event: error` frame, while `/system/admin`, `/system/role`, `/system/dept` and
+`/system/post` block only `DELETE` so create/edit stay usable. `bypass_uids`
+defaults to `[1]` (the seeded super admin); anonymous or invalid tokens fall
+through to `JWTAuth`'s 401. Override `playground` in `config.local.json`
+(`enable`, `bypass_uids`, `methods`, `routes`, `route_methods`, `message`).
 
 Plugins keep Go code under `plugin/<key>/internal/` (`handlers/`, `services/`,
 `models/`, `middleware/`, `routes/`, `commands/`, `enum/`, `lang/`, `mcp/`) beside

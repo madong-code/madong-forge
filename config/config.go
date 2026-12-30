@@ -189,14 +189,29 @@ func (c ReviewConfig) ScanPluginsEnabled() bool {
 	return c.ScanPlugins == nil || *c.ScanPlugins
 }
 
+// PlaygroundConfig mirrors PHP config/playground.php: the demo/sandbox guard
+// that blocks mutating requests on sensitive routes when PLAYGROUND_ENABLE is
+// true. Disabled by default; an unset env var keeps it off.
+type PlaygroundConfig struct {
+	Enable       *bool               `json:"enable"`
+	BypassUIDs   []int64             `json:"bypass_uids"`
+	Methods      []string            `json:"methods"`
+	Routes       []string            `json:"routes"`
+	RouteMethods map[string][]string `json:"route_methods"`
+	Message      string              `json:"message"`
+}
+
+func (c PlaygroundConfig) Enabled() bool { return c.Enable != nil && *c.Enable }
+
 type Config struct {
-	Plugin   PluginConfig  `json:"plugin"`
-	Lang     LangConfig    `json:"lang"`
-	Upload   UploadConfig  `json:"upload"`
-	Install  InstallConfig `json:"install"`
-	MCP      MCPConfig     `json:"mcp"`
-	Review   ReviewConfig  `json:"review"`
-	BasePath string        `json:"-"`
+	Plugin     PluginConfig     `json:"plugin"`
+	Lang       LangConfig       `json:"lang"`
+	Upload     UploadConfig     `json:"upload"`
+	Install    InstallConfig    `json:"install"`
+	MCP        MCPConfig        `json:"mcp"`
+	Review     ReviewConfig     `json:"review"`
+	Playground PlaygroundConfig `json:"playground"`
+	BasePath   string           `json:"-"`
 }
 
 var (
@@ -229,6 +244,17 @@ func loadEmbedded() (*Config, error) {
 		if err := json.Unmarshal(raw, &cfg.Review); err != nil {
 			return nil, fmt.Errorf("config/review.json: %w", err)
 		}
+	}
+	// playground.json mirrors config/mcp.json: a wrapper key holding the
+	// PHP config/playground.php section.
+	if raw, err := defaults.ReadFile("playground.json"); err == nil {
+		var wrapper struct {
+			Playground PlaygroundConfig `json:"playground"`
+		}
+		if err := json.Unmarshal(raw, &wrapper); err != nil {
+			return nil, fmt.Errorf("config/playground.json: %w", err)
+		}
+		cfg.Playground = wrapper.Playground
 	}
 	return &cfg, nil
 }
@@ -372,6 +398,34 @@ func merge(dst, src *Config) {
 	mergeDownload(&dst.Install.Download, &src.Install.Download)
 	mergeMCP(&dst.MCP, &src.MCP)
 	mergeReview(&dst.Review, &src.Review)
+	mergePlayground(&dst.Playground, &src.Playground)
+}
+
+func mergePlayground(dst, src *PlaygroundConfig) {
+	if src.Enable != nil {
+		v := *src.Enable
+		dst.Enable = &v
+	}
+	if len(src.BypassUIDs) > 0 {
+		dst.BypassUIDs = src.BypassUIDs
+	}
+	if len(src.Methods) > 0 {
+		dst.Methods = src.Methods
+	}
+	if len(src.Routes) > 0 {
+		dst.Routes = src.Routes
+	}
+	if len(src.RouteMethods) > 0 {
+		if dst.RouteMethods == nil {
+			dst.RouteMethods = map[string][]string{}
+		}
+		for pattern, methods := range src.RouteMethods {
+			dst.RouteMethods[pattern] = methods
+		}
+	}
+	if src.Message != "" {
+		dst.Message = src.Message
+	}
 }
 
 func mergeReview(dst, src *ReviewConfig) {
@@ -631,6 +685,21 @@ func applyEnv(cfg *Config) {
 	if v := os.Getenv("MADONG_REVIEW_SCAN_PLUGINS"); v != "" {
 		cfg.Review.ScanPlugins = boolPtr(truthy(v))
 	}
+	// PLAYGROUND_ENABLE matches the PHP config key verbatim so existing demo
+	// deployments keep working; MADONG_PLAYGROUND_ENABLE is the prefixed alias.
+	if v := firstEnv("MADONG_PLAYGROUND_ENABLE", "PLAYGROUND_ENABLE"); v != "" {
+		cfg.Playground.Enable = boolPtr(truthy(v))
+	}
+}
+
+// firstEnv returns the first non-empty value among names, in priority order.
+func firstEnv(names ...string) string {
+	for _, name := range names {
+		if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func boolPtr(v bool) *bool { return &v }
@@ -742,6 +811,19 @@ func normalize(cfg *Config) {
 	}
 	if r.IgnoredPlugins == nil {
 		r.IgnoredPlugins = []string{}
+	}
+	p := &cfg.Playground
+	if p.Enable == nil {
+		p.Enable = boolPtr(false)
+	}
+	if len(p.BypassUIDs) == 0 {
+		p.BypassUIDs = []int64{1}
+	}
+	if len(p.Methods) == 0 {
+		p.Methods = []string{"PUT", "POST", "DELETE"}
+	}
+	if p.Message == "" {
+		p.Message = "演示环境,不支持当前操作"
 	}
 }
 

@@ -1,0 +1,1 @@
+import{Bn as e,Mn as t,Ur as n,or as r,un as i}from"./index-index-9VMs3OHX.js";import{g as a}from"./common-BH-5Z0UW.js";var o=e(i(i({},{name:`About`}),{},{__name:`index`,setup(e){return(e,i)=>(r(),t(n(a)))}}));export{o as default};

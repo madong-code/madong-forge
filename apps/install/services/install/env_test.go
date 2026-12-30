@@ -38,6 +38,12 @@ func TestSaveDatabaseConfigKeepsRedisIndependent(t *testing.T) {
 	}
 }
 
+func TestDefaultEnvKeepsPlaygroundOff(t *testing.T) {
+	if !strings.Contains(defaultEnvContent, "PLAYGROUND_ENABLE=false") {
+		t.Fatalf("default .env must keep PLAYGROUND_ENABLE=false:\n%s", defaultEnvContent)
+	}
+}
+
 func TestSaveDatabaseConfigEmbedsRedisPasswordInURL(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("APP_BASE_PATH", dir)

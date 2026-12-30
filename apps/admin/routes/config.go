@@ -23,8 +23,10 @@ func registerConfigRoutes(route *routing.Router) {
 			Middleware(middleware.Permission{Codes: []string{"system:config:update"}})
 		route.Post("/system/config/test/sms", appconfig.TestSms).
 			Middleware(middleware.Permission{Codes: []string{"system:config:update"}})
-		route.Get("/system/config/all-grouped", appconfig.GetAllGrouped)
-		route.Get("/system/config/items", appconfig.GetItems)
+		route.Get("/system/config/all-grouped", appconfig.GetAllGrouped).
+			Middleware(middleware.Permission{Codes: []string{"setting:config"}})
+		route.Get("/system/config/items", appconfig.GetItems).
+			Middleware(middleware.Permission{Codes: []string{"setting:config"}})
 		route.Post("/system/config/item", appconfig.CreateItem).
 			Middleware(middleware.Permission{Codes: []string{"system:config:create"}})
 		// item/{id} would conflict with the {code}/value wildcard, so the
@@ -35,7 +37,8 @@ func registerConfigRoutes(route *routing.Router) {
 			Middleware(middleware.Permission{Codes: []string{"system:config:update"}})
 		route.Post("/system/config", appconfig.Store).
 			Middleware(middleware.Permission{Codes: []string{"system:config:create"}})
-		route.Get("/system/config/{code}/value", appconfig.GetValue)
+		route.Get("/system/config/{code}/value", appconfig.GetValue).
+			Middleware(middleware.Permission{Codes: []string{"setting:config"}})
 		route.Put("/system/config/{code}/value", appconfig.SetValue).
 			Middleware(middleware.Permission{Codes: []string{"system:config:update_value"}})
 		route.Put("/system/config/{code}", appconfig.Update).

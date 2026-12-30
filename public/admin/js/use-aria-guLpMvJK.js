@@ -1,1 +1,0 @@
-import{t as e}from"./pick-lew80_dY.js";import{j as t}from"./use-namespace-Dx9Iat3H.js";var n=t({ariaLabel:String,ariaOrientation:{type:String,values:[`horizontal`,`vertical`,`undefined`]},ariaControls:String}),r=t=>e(n,t);export{r as t};

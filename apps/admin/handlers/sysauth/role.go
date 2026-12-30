@@ -82,8 +82,8 @@ func UserListExcludeRoleId(r *web.Request) *web.Response {
 // {admin_id, role_id} pairs. The body is a JSON array, so it decodes via
 // JSONInto (BindInto's input map only carries object bodies).
 func SaveUserRole(r *web.Request) *web.Response {
-	var pairs []models.AdminRole
-	if err := r.JSONInto(&pairs); err != nil {
+	pairs, err := decodeUserRolePairs(r)
+	if err != nil {
 		return envelope.Fail(err)
 	}
 
@@ -95,10 +95,10 @@ func SaveUserRole(r *web.Request) *web.Response {
 }
 
 // RemoveUserRole answers POST /system/auth/remove-user-role; the body is a
-// JSON array like save-user-role, decoded with JSONInto.
+// JSON array like save-user-role, decoded with decodeUserRolePairs.
 func RemoveUserRole(r *web.Request) *web.Response {
-	var pairs []models.AdminRole
-	if err := r.JSONInto(&pairs); err != nil {
+	pairs, err := decodeUserRolePairs(r)
+	if err != nil {
 		return envelope.Fail(err)
 	}
 
@@ -107,6 +107,51 @@ func RemoveUserRole(r *web.Request) *web.Response {
 	}
 
 	return envelope.SuccessMsg("ok", nil)
+}
+
+// decodeUserRolePairs decodes an array of {admin_id, role_id} pairs. Snowflake
+// IDs arrive as strings from the frontend (numeric IDs are also accepted), so
+// each field is decoded as a raw JSON value before parsing into int64.
+func decodeUserRolePairs(r *web.Request) ([]models.AdminRole, error) {
+	var rows []map[string]json.RawMessage
+	if err := r.JSONInto(&rows); err != nil {
+		return nil, err
+	}
+
+	pairs := make([]models.AdminRole, 0, len(rows))
+	for _, row := range rows {
+		adminID, err := rawIDToInt64(row["admin_id"])
+		if err != nil {
+			return nil, errors.New("参数错误")
+		}
+		roleID, err := rawIDToInt64(row["role_id"])
+		if err != nil {
+			return nil, errors.New("参数错误")
+		}
+		if adminID == 0 || roleID == 0 {
+			return nil, errors.New("参数错误")
+		}
+
+		pairs = append(pairs, models.AdminRole{AdminID: adminID, RoleID: roleID})
+	}
+
+	return pairs, nil
+}
+
+func rawIDToInt64(raw json.RawMessage) (int64, error) {
+	text := strings.TrimSpace(string(raw))
+	if text == "" || text == "null" {
+		return 0, errors.New("missing id")
+	}
+	if text[0] == '"' {
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return 0, err
+		}
+		text = strings.TrimSpace(value)
+	}
+
+	return strconv.ParseInt(text, 10, 64)
 }
 
 // runRoleUserListing shares the query plumbing of the two role user list

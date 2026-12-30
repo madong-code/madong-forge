@@ -1,0 +1,1 @@
+import{Bn as e,Mn as t,Ur as n,or as r,un as i}from"./index-index-9VMs3OHX.js";import{t as a}from"./common-BH-5Z0UW.js";var o=e(i(i({},{name:`FallbackOfflineDemo`}),{},{__name:`offline`,setup(e){return(e,i)=>(r(),t(n(a),{status:`offline`}))}}));export{o as default};

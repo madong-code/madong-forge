@@ -172,7 +172,7 @@ var domainTargets = []routeTarget{
 	{"GET", []string{"ops", "operate-log"}, "logs:operate:list", olog.Index},
 	{"DELETE", []string{"ops", "operate-log"}, "logs:operate:delete", olog.BatchDelete},
 	{"GET", []string{"ops", "operate-log", "{id}"}, "logs:operate:read", olog.Show},
-	{"DELETE", []string{"ops", "operate-log", "{id}"}, "", olog.Destroy},
+	{"DELETE", []string{"ops", "operate-log", "{id}"}, "logs:operate:delete", olog.Destroy},
 	{"GET", []string{"ops", "rate-limiter"}, "gateway:limiter:list", oratelimit.Index},
 	{"POST", []string{"ops", "rate-limiter"}, "gateway:limiter:create", oratelimit.Store},
 	{"DELETE", []string{"ops", "rate-limiter"}, "gateway:limiter:delete", oratelimit.BatchDelete},
@@ -215,7 +215,9 @@ func Dispatch(r *web.Request) *web.Response {
 		for name, value := range params {
 			r.SetPathValue(name, value)
 		}
-		if target.perm != "" {
+		// ANON marks endpoints guarded by JWT only (the PHP
+		// #[AllowAnonymous(requirePermission:false)]); it is not a permission code.
+		if target.perm != "" && target.perm != "ANON" {
 			return (middleware.Permission{Codes: []string{target.perm}}).Handle(r, func(*web.Request) *web.Response {
 				return target.handler(r)
 			})

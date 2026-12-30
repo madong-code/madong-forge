@@ -1,0 +1,44 @@
+{
+  "playground": {
+    "enable": false,
+    "bypass_uids": [1],
+    "methods": ["PUT", "POST", "DELETE"],
+    "routes": [
+      "/adminapi/system/menu(/.*)?",
+      "/adminapi/system/dict(/.*)?",
+      "/adminapi/system/dict-item(/.*)?",
+      "/adminapi/system/recycle(/.*)?",
+      "/adminapi/system/config(/.*)?",
+      "/adminapi/system/rule/refresh",
+      "/adminapi/ops/crontab(/.*)?",
+      "/adminapi/ops/crontab-log(/.*)?",
+      "/adminapi/ops/rate-limiter(/.*)?",
+      "/adminapi/ops/rate-restrictions(/.*)?",
+      "/adminapi/plugin(/.*)?",
+      "/adminapi/terminal(/.*)?",
+      "/adminapi/ai/provider/.*",
+      "/adminapi/ai/model/.*",
+      "/adminapi/ai/setting/update",
+      "/adminapi/ai/audit/(batch-delete|purge)",
+      "/adminapi/ai/knowledge/(base|doc)/delete",
+      "/adminapi/ai/flow/delete",
+      "/adminapi/ai/agent/delete",
+      "/adminapi/ai/project/delete",
+      "/adminapi/ai/space/delete",
+      "/adminapi/ai/task/delete",
+      "/adminapi/ai/chat/conversations/batch-delete",
+      "/adminapi/ai/chat/conversation/[^/]+"
+    ],
+    "route_methods": {
+      "/adminapi/terminal": ["GET"],
+      "/adminapi/plugin/[^/]+/install": ["GET"],
+      "/adminapi/plugin/[^/]+/uninstall": ["GET"],
+      "/adminapi/plugin/[^/]+/dependencies/install": ["GET"],
+      "/adminapi/system/admin(/.*)?": ["DELETE"],
+      "/adminapi/system/role(/.*)?": ["DELETE"],
+      "/adminapi/system/dept(/.*)?": ["DELETE"],
+      "/adminapi/system/post(/.*)?": ["DELETE"]
+    },
+    "message": "演示环境,不支持当前操作"
+  }
+}

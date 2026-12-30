@@ -33,6 +33,9 @@ CACHE_STORE=database
 QUEUE_CONNECTION=database
 FILESYSTEM_DISK=local
 SESSION_DRIVER=
+
+# 演示/沙盒环境开关（默认关闭；true 时拦截敏感路由的写操作）
+PLAYGROUND_ENABLE=false
 `
 
 // ensureJWTSecret replaces a blank, short, or placeholder JWT_SECRET with a

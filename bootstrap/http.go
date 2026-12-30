@@ -110,16 +110,18 @@ func isLoopbackHost(host string) bool {
 // connections for protocols like WebSocket, while keeping laravel.Run for all
 // CLI commands.
 func Serve(args []string) error {
+	// Export .env before Options(): config.Load() runs inside Options and reads
+	// MADONG_*/PLAYGROUND_ENABLE from the process environment.
+	env := config.ReadEnv(config.Root())
+	if err := env.Export(); err != nil {
+		return err
+	}
+
 	app, err := laravel.New(Options())
 	if err != nil {
 		return err
 	}
 	defer app.Close()
-
-	env := config.ReadEnv(config.Root())
-	if err := env.Export(); err != nil {
-		return err
-	}
 
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	host := flags.String("host", "", "Listen on this address")

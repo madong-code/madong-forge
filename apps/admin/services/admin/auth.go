@@ -16,6 +16,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"madong/apps/admin/services"
 	"madong/apps/shared/models"
+	"madong/core/foundation/snowflake"
 	"math/big"
 	"strconv"
 	"strings"
@@ -540,6 +541,7 @@ func writeLoginLog(ctx context.Context, ip, userAgent string, admin *models.Admi
 	key, _ := md5Hex(accessToken)
 
 	values := db.Values{
+		"id":          snowflake.Next(),
 		"user_id":     admin.ID,
 		"app":         "admin",
 		"ip":          ip,

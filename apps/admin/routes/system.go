@@ -69,7 +69,8 @@ func registerSystemRoutes(route *routing.Router) {
 		route.Post("/system/role", role.Store).
 			Middleware(middleware.Permission{Codes: []string{"system:role:create"}})
 		// scope/dept has no permission annotation in the PHP controller.
-		route.Get("/system/role/scope/dept", role.ScopeDept)
+		route.Get("/system/role/scope/dept", role.ScopeDept).
+			Middleware(middleware.Permission{Codes: []string{"system:role:list"}})
 		route.Get("/system/role/{id}", role.Show).
 			Middleware(middleware.Permission{Codes: []string{"system:role:read"}})
 		route.Put("/system/role/{id}", role.Update).
@@ -100,9 +101,8 @@ func registerSystemRoutes(route *routing.Router) {
 			Middleware(middleware.Permission{Codes: []string{"system:menu:update"}})
 		route.Delete("/system/menu", menu.Destroy).
 			Middleware(middleware.Permission{Codes: []string{"system:menu:delete"}})
-		// The template delete carries no permission annotation in the PHP
-		// controller.
-		route.Delete("/system/menu/{id}", menu.Delete)
+		route.Delete("/system/menu/{id}", menu.Delete).
+			Middleware(middleware.Permission{Codes: []string{"system:menu:delete"}})
 	})
 
 	// --- /system/dept/* : org department management (the PHP DeptController) ---

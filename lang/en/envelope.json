@@ -235,5 +235,6 @@
     "插件标识不一致: 配置为 %q, 目录为 %q": "Plugin key mismatch: config is %q, directory is %q",
     "插件类型 %q 不是 madong 插件": "Plugin type %q is not a madong plugin",
     "插件操作日志写入失败: ": "Failed to write plugin log: ",
-    "非法的还原表名: %s": "Illegal restore table name: %s"
+    "非法的还原表名: %s": "Illegal restore table name: %s",
+    "演示环境,不支持当前操作": "Demo environment: this operation is not supported"
 }

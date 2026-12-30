@@ -1,1 +1,0 @@
-import{Bn as e,Mn as t,Ur as n,or as r}from"./index-index-E2rxdUAz.js";import{t as i}from"./common-CI5-jKlJ.js";var a=e({__name:`coming-soon`,setup(e){return(e,a)=>(r(),t(n(i),{status:`coming-soon`}))}});export{a as default};
