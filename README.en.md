@@ -1,8 +1,8 @@
-# Madong Forge
+# Madong Admin GO
 
 [简体中文](README.md) | English
 
-Madong Forge is a laravel-go implementation built on
+Madong Admin GO is a laravel-go implementation built on
 [laravel/go](https://github.com/laravel/go) (`0.x`) and `go.laravel.com v0.7.0`.
 Its API contract stays in sync with madong PHP frontend templates, providing
 backend APIs, an install wizard, static asset serving and MCP capabilities for
@@ -15,9 +15,9 @@ Vue Vben Admin front ends:
 
 ## Upstream & sync
 
-`https://github.com/madong-code/madong-forge.git` is based on the `laravel/go`
+`https://github.com/madong-code/madong-admin-go.git` is based on the `laravel/go`
 `0.x` branch (`upstream`). The Git history retains all upstream commits and
-contributor attribution, with the Madong Forge application implementation applied on top.
+contributor attribution, with the Madong Admin GO application implementation applied on top.
 
 Framework updates are tracked by the `go.laravel.com` version in `go.mod`,
 independently of the upstream skeleton; skeleton changes are reviewed from
