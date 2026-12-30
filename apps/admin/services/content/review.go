@@ -2,7 +2,9 @@ package content
 
 import (
 	"context"
+	"fmt"
 	"go.laravel.com/db"
+	"regexp"
 )
 
 const (
@@ -126,6 +128,9 @@ func archiveReviewQuery(f ReviewFilter) *db.Query {
 }
 
 func ListDistinctReviewableTypes(ctx context.Context) []string {
+	if !hasDatabaseContext(ctx) {
+		return nil
+	}
 	seen := map[string]bool{}
 	types := make([]string, 0)
 	for _, table := range []string{TableReview, TableReviewArchive} {
@@ -277,4 +282,61 @@ func DeleteOldReviewLogs(ctx context.Context, before int64) (int64, error) {
 	return db.Table(TableReviewLog).
 		WhereGt("created_at", 0).WhereLt("created_at", before).
 		Delete(ctx)
+}
+
+var morphTablePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// LoadMorphTarget reads one polymorphic target row by id using a dynamic
+// column scan, so plugins can bind any table without host-side struct changes.
+// It returns (nil, nil) when the context carries no database connection (e.g.
+// pure unit tests) or the target row does not exist.
+func LoadMorphTarget(ctx context.Context, table string, id int64) (map[string]any, error) {
+	if !morphTablePattern.MatchString(table) || id <= 0 || !hasDatabaseContext(ctx) {
+		return nil, nil
+	}
+	sqlRows, err := db.From(ctx).QueryContext(ctx,
+		fmt.Sprintf("SELECT * FROM `%s` WHERE `id` = ? LIMIT 1", table), id)
+	if err != nil {
+		return nil, err
+	}
+	defer sqlRows.Close()
+	columns, err := sqlRows.Columns()
+	if err != nil {
+		return nil, err
+	}
+	if !sqlRows.Next() {
+		return nil, sqlRows.Err()
+	}
+	values := make([]any, len(columns))
+	dest := make([]any, len(columns))
+	for i := range values {
+		dest[i] = &values[i]
+	}
+	if err := sqlRows.Scan(dest...); err != nil {
+		return nil, err
+	}
+	row := make(map[string]any, len(columns))
+	for i, col := range columns {
+		if raw, ok := values[i].([]byte); ok {
+			row[col] = string(raw)
+		} else {
+			row[col] = values[i]
+		}
+	}
+	return row, nil
+}
+
+// hasDatabaseContext guards db.From, which panics without a framework
+// application or explicit DB connection in ctx.
+func hasDatabaseContext(ctx context.Context) (ok bool) {
+	if ctx == nil {
+		return false
+	}
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	_ = db.From(ctx)
+	return true
 }

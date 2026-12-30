@@ -37,6 +37,21 @@ func init() {
 		translation("madong_demo", "en", "common", en),
 	)
 
+	// 示例：插件声明多态审核关联（对应 PHP plugin/<key>/config/morph_map.php
+	// + config/review.php），宿主审核列表/详情会自动识别 demo_note 类型。
+	coreplugin.RegisterMorphMaps(coreplugin.MorphRegistration{
+		PluginKey:  "madong_demo",
+		Alias:      "demo_note",
+		Table:      "demo_notes",
+		Label:      "便签审核",
+		AutoSubmit: true,
+		FieldMappings: map[string]coreplugin.MorphFieldMapping{
+			"title":     {Type: "attribute", Source: "title", Fallback: "无标题便签"},
+			"content":   {Type: "attribute", Source: "content", Fallback: "无内容"},
+			"applicant": {Type: "attribute", Fallback: "匿名便签用户"},
+		},
+	})
+
 	coreplugin.RegisterCommands(coreplugin.CommandRegistration{
 		Name:        "demo:notes-count",
 		Description: "查看示例插件 demo_notes 记录数",

@@ -6,6 +6,7 @@ import (
 	"madong/apps/admin/services/admin"
 	"madong/apps/admin/services/content"
 	svccontent "madong/apps/admin/services/content"
+	"madong/apps/shared/morph"
 	"sort"
 )
 
@@ -53,11 +54,23 @@ func isTerminated(status int64) bool {
 	return status == StatusApproved || status == StatusRejected || status == StatusCanceled
 }
 
-// ReviewTypes mirrors ReviewFieldMapper::getTypes: the built-in comment type
-// plus any distinct types present in the review tables.
+// ReviewTypes mirrors ReviewFieldMapper::getTypes: every registered built-in
+// or plugin morph alias (with its display label) plus any distinct types
+// present in the review tables.
 func ReviewTypes(ctx context.Context) []map[string]any {
-	items := []map[string]any{{"value": "comment", "label": "评论审核"}}
-	seen := map[string]bool{"comment": true}
+	items := []map[string]any{}
+	seen := map[string]bool{}
+	for _, reg := range morph.All() {
+		if reg.Alias == "" || seen[reg.Alias] {
+			continue
+		}
+		seen[reg.Alias] = true
+		label := reg.Label
+		if label == "" {
+			label = reg.Alias
+		}
+		items = append(items, map[string]any{"value": reg.Alias, "label": label})
+	}
 	for _, key := range content.ListDistinctReviewableTypes(ctx) {
 		if key == "" || seen[key] {
 			continue
@@ -87,27 +100,52 @@ func MapReviewRow(ctx context.Context, row map[string]any) map[string]any {
 		reviewerName = content.LookupReviewerName(ctx, reviewerID)
 	}
 
-	title := "数据不存在"
+	title := ""
 	body := ""
-	applicant := "未知"
+	applicant := ""
 	if extra != nil {
-		if val, ok := extra["title"]; ok && val != nil && val != "" {
-			title = svccontent.ContentString(val)
-		}
-		if val, ok := extra["content"]; ok && val != nil && val != "" {
-			body = svccontent.ContentString(val)
-		}
-		if val, ok := extra["applicant"]; ok && val != nil && val != "" {
-			applicant = svccontent.ContentString(val)
-		}
-	} else {
-		title, body, applicant = "数据不存在", "", "未知"
+		title = svccontent.ContentString(extra["title"])
+		body = svccontent.ContentString(extra["content"])
+		applicant = svccontent.ContentString(extra["applicant"])
 	}
 
+	// When extra_data lacks a field, resolve it from the polymorphic target
+	// row through the registered morph/review field mapping (plugins included).
+	if title == "" || body == "" || applicant == "" {
+		target := map[string]any{}
+		if table, ok := morph.TableOf(reviewType); ok {
+			if loaded, err := content.LoadMorphTarget(ctx, table, svccontent.DerefInt(row["reviewable_id"])); err == nil && loaded != nil {
+				target = loaded
+			}
+		}
+		for key, value := range extra {
+			target[key] = value
+		}
+		if title == "" {
+			title = morph.ResolveField(ctx, reviewType, "title", target)
+		}
+		if body == "" {
+			body = morph.ResolveField(ctx, reviewType, "content", target)
+		}
+		if applicant == "" {
+			applicant = morph.ResolveField(ctx, reviewType, "applicant", target)
+		}
+	}
+	if title == "" {
+		title = "数据不存在"
+	}
+	if applicant == "" {
+		applicant = "未知"
+	}
+
+	displayName := reviewType
+	if reviewType != "" {
+		displayName = morph.LabelOf(reviewType)
+	}
 	mapped := map[string]any{
 		"title": title, "content": body, "applicant": applicant,
 		"status_text": statusLabel(status), "reviewer_name": reviewerName,
-		"flow_type": flowType, "display_name": reviewType, "morph_alias": reviewType,
+		"flow_type": flowType, "display_name": displayName, "morph_alias": reviewType,
 		"cancel_reason": row["cancel_reason"],
 	}
 	for key, value := range row {

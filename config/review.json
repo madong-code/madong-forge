@@ -1,0 +1,48 @@
+{
+  "morph_map": {
+    "member": "member",
+    "member_withdraw": "member_withdraw",
+    "admin": "sys_admin"
+  },
+  "types": {
+    "comment": {
+      "name": "评论审核",
+      "auto_submit": true,
+      "field_mappings": {
+        "title": {
+          "type": "callback",
+          "fallback": "无标题评论"
+        },
+        "content": {
+          "type": "attribute",
+          "source": "content",
+          "fallback": "无内容"
+        },
+        "applicant": {
+          "type": "attribute",
+          "source": "author",
+          "fallback": "匿名用户"
+        }
+      }
+    }
+  },
+  "default_field_mappings": {
+    "title": {
+      "type": "attribute",
+      "source": "title",
+      "fallback": "未命名"
+    },
+    "content": {
+      "type": "attribute",
+      "source": "content",
+      "fallback": "无内容"
+    },
+    "applicant": {
+      "type": "attribute",
+      "source": "author",
+      "fallback": "未知"
+    }
+  },
+  "scan_plugins": true,
+  "ignored_plugins": []
+}

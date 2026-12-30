@@ -70,6 +70,29 @@ type TranslationRegistration struct {
 	Data      map[string]any
 }
 
+// MorphFieldMapping mirrors PHP config/review.php's attribute/relation/callback
+// field mapping for title/content/applicant. Resolve is the Go callback form.
+type MorphFieldMapping struct {
+	Type      string
+	Source    string
+	Attribute string
+	Fallback  string
+	Resolve   func(ctx context.Context, row map[string]any) string
+}
+
+// MorphRegistration lets a plugin declare a polymorphic reviewable alias
+// (reviewable_type stored in sys_review) together with its table, display
+// label and optional field mappings. This is the Go equivalent of PHP
+// plugin/<key>/config/morph_map.php + plugin/<key>/config/review.php.
+type MorphRegistration struct {
+	PluginKey     string
+	Alias         string
+	Table         string
+	Label         string
+	AutoSubmit    bool
+	FieldMappings map[string]MorphFieldMapping
+}
+
 // MigrationRegistration is a compile-time plugin database migration. Name is
 // the versioned migration base (without .go or legacy .up.sql suffix), recorded
 // in the framework migrations table as "plugin:<PluginKey>:<Name>". Up/Down
@@ -92,6 +115,7 @@ type Extensions struct {
 	Enums        []EnumRegistration
 	Translations []TranslationRegistration
 	Migrations   []MigrationRegistration
+	Morphs       []MorphRegistration
 }
 
 var (
@@ -337,6 +361,14 @@ func RegisterMigrations(migrations ...MigrationRegistration) {
 	ext.Migrations = append(ext.Migrations, migrations...)
 }
 
+// RegisterMorphMaps appends compile-time polymorphic review mappings declared
+// by plugins. Host bootstrap merges them on top of config/review.json.
+func RegisterMorphMaps(regs ...MorphRegistration) {
+	extMu.Lock()
+	defer extMu.Unlock()
+	ext.Morphs = append(ext.Morphs, regs...)
+}
+
 // MigrationsFor returns one plugin's migrations sorted by version name.
 func MigrationsFor(key string) []MigrationRegistration {
 	all := Collected().Migrations
@@ -363,6 +395,7 @@ func Collected() Extensions {
 		Enums:        append([]EnumRegistration(nil), ext.Enums...),
 		Translations: append([]TranslationRegistration(nil), ext.Translations...),
 		Migrations:   append([]MigrationRegistration(nil), ext.Migrations...),
+		Morphs:       append([]MorphRegistration(nil), ext.Morphs...),
 	}
 }
 

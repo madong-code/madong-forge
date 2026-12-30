@@ -113,12 +113,44 @@ func (c MCPConfig) AllowAnonymous() bool {
 	return c.Auth.AllowAnonymous == nil || *c.Auth.AllowAnonymous
 }
 
+// ReviewFieldMapping mirrors PHP config/review.php's attribute/relation/callback
+// field mapping entries used to render title/content/applicant for a review.
+type ReviewFieldMapping struct {
+	Type      string `json:"type"`
+	Source    string `json:"source"`
+	Attribute string `json:"attribute"`
+	Fallback  string `json:"fallback"`
+}
+
+// ReviewTypeConfig describes one reviewable type in config/review.json.
+type ReviewTypeConfig struct {
+	Name          string                        `json:"name"`
+	Table         string                        `json:"table"`
+	AutoSubmit    bool                          `json:"auto_submit"`
+	FieldMappings map[string]ReviewFieldMapping `json:"field_mappings"`
+}
+
+// ReviewConfig holds the built-in polymorphic map and review type definitions.
+// Plugins append to it through core/plugin.RegisterMorphMaps.
+type ReviewConfig struct {
+	MorphMap             map[string]string             `json:"morph_map"`
+	Types                map[string]ReviewTypeConfig   `json:"types"`
+	DefaultFieldMappings map[string]ReviewFieldMapping `json:"default_field_mappings"`
+	ScanPlugins          *bool                         `json:"scan_plugins"`
+	IgnoredPlugins       []string                      `json:"ignored_plugins"`
+}
+
+func (c ReviewConfig) ScanPluginsEnabled() bool {
+	return c.ScanPlugins == nil || *c.ScanPlugins
+}
+
 type Config struct {
 	Plugin   PluginConfig  `json:"plugin"`
 	Lang     LangConfig    `json:"lang"`
 	Upload   UploadConfig  `json:"upload"`
 	Install  InstallConfig `json:"install"`
 	MCP      MCPConfig     `json:"mcp"`
+	Review   ReviewConfig  `json:"review"`
 	BasePath string        `json:"-"`
 }
 
@@ -144,6 +176,13 @@ func loadEmbedded() (*Config, error) {
 		}
 		if err := json.Unmarshal(raw, &cfg); err != nil {
 			return nil, fmt.Errorf("config/%s: %w", name, err)
+		}
+	}
+	// review.json is the review/morph config itself (PHP config/review.php),
+	// so it unmarshals directly into cfg.Review instead of the root Config.
+	if raw, err := defaults.ReadFile("review.json"); err == nil {
+		if err := json.Unmarshal(raw, &cfg.Review); err != nil {
+			return nil, fmt.Errorf("config/review.json: %w", err)
 		}
 	}
 	return &cfg, nil
@@ -272,6 +311,55 @@ func merge(dst, src *Config) {
 	}
 	mergeDownload(&dst.Install.Download, &src.Install.Download)
 	mergeMCP(&dst.MCP, &src.MCP)
+	mergeReview(&dst.Review, &src.Review)
+}
+
+func mergeReview(dst, src *ReviewConfig) {
+	mergeStringMap(&dst.MorphMap, src.MorphMap)
+	for key, typ := range src.Types {
+		if dst.Types == nil {
+			dst.Types = map[string]ReviewTypeConfig{}
+		}
+		existing := dst.Types[key]
+		if typ.Name != "" {
+			existing.Name = typ.Name
+		}
+		if typ.Table != "" {
+			existing.Table = typ.Table
+		}
+		if typ.AutoSubmit {
+			existing.AutoSubmit = true
+		}
+		for field, mapping := range typ.FieldMappings {
+			if existing.FieldMappings == nil {
+				existing.FieldMappings = map[string]ReviewFieldMapping{}
+			}
+			existing.FieldMappings[field] = mapping
+		}
+		dst.Types[key] = existing
+	}
+	for field, mapping := range src.DefaultFieldMappings {
+		if dst.DefaultFieldMappings == nil {
+			dst.DefaultFieldMappings = map[string]ReviewFieldMapping{}
+		}
+		dst.DefaultFieldMappings[field] = mapping
+	}
+	if src.ScanPlugins != nil {
+		v := *src.ScanPlugins
+		dst.ScanPlugins = &v
+	}
+	for _, ignored := range src.IgnoredPlugins {
+		found := false
+		for _, cur := range dst.IgnoredPlugins {
+			if cur == ignored {
+				found = true
+				break
+			}
+		}
+		if !found {
+			dst.IgnoredPlugins = append(dst.IgnoredPlugins, ignored)
+		}
+	}
 }
 
 func mergeMCP(dst, src *MCPConfig) {
@@ -451,6 +539,9 @@ func applyEnv(cfg *Config) {
 		}
 		cfg.MCP.Auth.APIKeys[v] = MCPAPIKeyIdentity{Name: "env", Permissions: []string{"*"}}
 	}
+	if v := os.Getenv("MADONG_REVIEW_SCAN_PLUGINS"); v != "" {
+		cfg.Review.ScanPlugins = boolPtr(truthy(v))
+	}
 }
 
 func boolPtr(v bool) *bool { return &v }
@@ -539,6 +630,19 @@ func normalize(cfg *Config) {
 	}
 	if len(m.DBQuery.AllowedPrefixes) == 0 {
 		m.DBQuery.AllowedPrefixes = []string{"sys_"}
+	}
+	r := &cfg.Review
+	if r.MorphMap == nil {
+		r.MorphMap = map[string]string{}
+	}
+	if r.Types == nil {
+		r.Types = map[string]ReviewTypeConfig{}
+	}
+	if r.DefaultFieldMappings == nil {
+		r.DefaultFieldMappings = map[string]ReviewFieldMapping{}
+	}
+	if r.IgnoredPlugins == nil {
+		r.IgnoredPlugins = []string{}
 	}
 }
 
