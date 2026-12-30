@@ -7,6 +7,7 @@ import (
 	svcadmin "madong/apps/admin/services/admin"
 	"madong/core/foundation/jwt"
 	"madong/core/foundation/snowflake"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -23,10 +24,27 @@ func (OperateLog) Handle(r *web.Request, next web.Next) *web.Response {
 	if r.Method != "POST" && r.Method != "PUT" && r.Method != "DELETE" && r.Method != "PATCH" {
 		return res
 	}
+	if isOperateLogCleanup(r) {
+		return res
+	}
 
 	logOperation(r, res)
 
 	return res
+}
+
+// isOperateLogCleanup skips self-referential audit rows when deleting from
+// sys_operate_log. Otherwise deleting N rows would insert 1 fresh log row for
+// the DELETE request, so the page loses only N-1 rows (and a single-row delete
+// appears to do nothing).
+func isOperateLogCleanup(r *web.Request) bool {
+	if r.Method != http.MethodDelete || r.URL == nil {
+		return false
+	}
+	path := strings.TrimSuffix(strings.TrimSpace(r.URL.Path), "/")
+	return path == "/adminapi/ops/operate-log" ||
+		strings.HasPrefix(path, "/adminapi/ops/operate-log/") ||
+		strings.HasPrefix(path, "/adminapi/logs/operate/")
 }
 
 func logOperation(r *web.Request, res *web.Response) {
