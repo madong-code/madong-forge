@@ -5,9 +5,9 @@ import (
 	coreplugin "madong/core/plugin"
 
 	_ "madong/plugin/ai"
-	_ "madong/plugin/madong_demo"
+	_ "madong/plugin/demo"
 )
 
 func init() {
-	coreplugin.MarkBaked("ai", "madong_demo")
+	coreplugin.MarkBaked("ai", "demo")
 }

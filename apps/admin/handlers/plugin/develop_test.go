@@ -162,7 +162,7 @@ func TestWriteBase64ImageAcceptsUploadPaths(t *testing.T) {
 func TestGoPackageName(t *testing.T) {
 	cases := map[string]string{
 		"test":         "test",
-		"madong_demo":  "madong_demo",
+		"demo":         "demo",
 		"test-plugin":  "test_plugin",
 		"1plugin":      "plugin_1plugin",
 		"type":         "plugin_type",

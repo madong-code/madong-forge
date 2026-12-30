@@ -48,7 +48,7 @@ Application-grouped, four-layer architecture (aligned with Laravel Go `apps/` pa
 ├── lang/                        framework fallback bundles (zh_CN/, en/)
 ├── plugin/
 │   ├── go.mod / go.sum          madong/plugin workspace module
-│   └── madong_demo/             demo plugin (register.go, config/, internal/,
+│   └── demo/             demo plugin (register.go, config/, internal/,
 │                                public/, resource/)
 ├── public/                      admin/ and install/ static SPAs, favicon.ico, logo.png
 ├── scripts/                     cli.sh, build-binary.sh, check.sh, dev.sh, gen_plugin_imports.sh
@@ -94,7 +94,7 @@ and extend the table above.
 `mcp.json` holds MCP enable/auth/tool switches. MCP tools register via
 `coremcp.Register[In, Out]` from `init()` in `apps/admin/mcp/` (6 built-in tools:
 `cache_clear`, `config_read`, `admin_account_query`, `db_query`, `job_trigger`,
-`tool_catalog`) or `plugin/<key>/internal/mcp/` (e.g. `madong_demo`
+`tool_catalog`) or `plugin/<key>/internal/mcp/` (e.g. `demo`
 `demo_notes_count`), then work over `/mcp` Streamable HTTP and `madong-mcp:serve`
 STDIO; auth and permission filtering are injected by `apps/admin/mcp/auth.go`
 while `core/mcp` stays app-agnostic. See `README.md` and `README.en.md` for the

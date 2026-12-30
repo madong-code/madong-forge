@@ -27,7 +27,7 @@ func TestConfigureAndRegister(t *testing.T) {
 	}
 
 	morph.Register(coreplugin.MorphRegistration{
-		PluginKey: "madong_demo",
+		PluginKey: "demo",
 		Alias:     "demo_note",
 		Table:     "demo_notes",
 		Label:     "便签审核",
@@ -57,7 +57,7 @@ func TestConfigureAndRegister(t *testing.T) {
 
 	// Plugin callback mapping overrides attribute lookup.
 	morph.Register(coreplugin.MorphRegistration{
-		PluginKey: "madong_demo",
+		PluginKey: "demo",
 		Alias:     "demo_note",
 		FieldMappings: map[string]coreplugin.MorphFieldMapping{
 			"title": {Fallback: "无标题便签", Resolve: func(_ context.Context, r map[string]any) string {

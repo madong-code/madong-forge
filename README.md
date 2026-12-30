@@ -86,7 +86,7 @@ go test ./...
 ├── lang/                        框架兜底语言包（zh_CN/、en/）
 ├── plugin/
 │   ├── go.mod / go.sum          madong/plugin workspace 模块
-│   └── madong_demo/             示例插件（register.go、config/、internal/、public/、resource/）
+│   └── demo/             示例插件（register.go、config/、internal/、public/、resource/）
 ├── public/                      admin/、install/ 静态 SPA 及 favicon.ico、logo.png
 ├── scripts/                     cli.sh、build-binary.sh、check.sh、dev.sh、gen_plugin_imports.sh 等
 ├── storage/                     运行时状态（plugin/、install.lock、framework/、logs/）
@@ -123,8 +123,8 @@ Go 的 `internal` 规则阻止宿主与其他插件导入插件内部包，跨�
 
 ```bash
 bash scripts/cli.sh list
-bash scripts/cli.sh madong-plugin:sync --keys madong_demo
-bash scripts/cli.sh madong-plugin:export madong_demo
+bash scripts/cli.sh madong-plugin:sync --keys demo
+bash scripts/cli.sh madong-plugin:export demo
 bash scripts/cli.sh madong-plugin:batch-build --all
 bash scripts/cli.sh madong-mcp:list
 bash scripts/cli.sh madong-mcp:call tool_catalog '{"keyword":"demo"}'

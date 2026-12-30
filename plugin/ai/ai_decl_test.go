@@ -6,7 +6,7 @@ import (
 	coremcp "madong/core/mcp"
 	aicfg "madong/plugin/ai/internal/config"
 	svctool "madong/plugin/ai/internal/service/tool"
-	_ "madong/plugin/madong_demo"
+	_ "madong/plugin/demo"
 )
 
 func TestDeclaredMCPToolsAreExposedToAI(t *testing.T) {
@@ -30,7 +30,7 @@ func TestDeclaredMCPToolsAreExposedToAI(t *testing.T) {
 
 	found := false
 	for _, entry := range coremcp.Catalog() {
-		if entry.Name == "demo_notes_count" && entry.Source == "plugin:madong_demo" {
+		if entry.Name == "demo_notes_count" && entry.Source == "plugin:demo" {
 			found = true
 		}
 	}
@@ -43,7 +43,7 @@ func TestDeclaredMCPToolsAreExposedToAI(t *testing.T) {
 	if !ok {
 		t.Fatalf("declared MCP tool missing from AI definitions: %v", defs)
 	}
-	if def.Str("source", "") != "mcp" || def.Str("mcp_source", "") != "plugin:madong_demo" {
+	if def.Str("source", "") != "mcp" || def.Str("mcp_source", "") != "plugin:demo" {
 		t.Fatalf("unexpected MCP definition: %+v", def)
 	}
 	if def.Str("description", "") == "" || def.Schema() == nil {

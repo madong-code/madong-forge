@@ -19,7 +19,7 @@ import (
 // The develop surface (the PHP PluginDevelopController): scaffold CRUD over
 // plugins/{key} packages plus the sys_plugin registry, the zip build, and
 // the madong delegation (auth-info) pair. The PHP scaffold generated a PHP
-// class tree; the Go scaffold mirrors plugin/madong_demo and writes
+// class tree; the Go scaffold mirrors plugin/demo and writes
 // register.go + install.go + config/info.json + versioned Go migrations under
 // resource/database/migrations/*.go (no SQL files) + JSON seeders + menu JSON
 // + admin frontend stubs + .gitignore.
@@ -420,11 +420,11 @@ func scaffoldPackage(engine coreplugin.Paths, input struct {
 	return nil
 }
 
-// scaffoldRegisterGo mirrors plugin/madong_demo/register.go: the compile-time
+// scaffoldRegisterGo mirrors plugin/demo/register.go: the compile-time
 // extension entry that blank-imports Go migrations and registers translations.
 func scaffoldRegisterGo(pkg, key string) string {
 	return fmt.Sprintf(`// Package %s is the compile-time extension entry for plugin %s,
-// mirroring plugin/madong_demo/register.go. It blank-imports the versioned Go
+// mirroring plugin/demo/register.go. It blank-imports the versioned Go
 // migration package and registers compiled-in translations via core/plugin.
 package %s
 
@@ -463,7 +463,7 @@ func translation(key, locale, file string, raw []byte) coreplugin.TranslationReg
 `, pkg, key, pkg, key, key, key)
 }
 
-// scaffoldInstallGo mirrors plugin/madong_demo/install.go (PHP Install.php
+// scaffoldInstallGo mirrors plugin/demo/install.go (PHP Install.php
 // counterpart): PHP-style lifecycle hooks with optional step overrides.
 func scaffoldInstallGo(pkg, key string) string {
 	return fmt.Sprintf(`// Package %s registers PHP-style install/uninstall hooks (the
@@ -521,7 +521,7 @@ func init() {
 func scaffoldMigrationGo(key, name string) string {
 	return fmt.Sprintf(`// Package migrations defines compile-time versioned migrations for %s,
 // mirroring backend/database/migrations/*.go and
-// plugin/madong_demo/resource/database/migrations. register.go blank-imports
+// plugin/demo/resource/database/migrations. register.go blank-imports
 // this package so init() registers the migration with core/plugin.
 package migrations
 

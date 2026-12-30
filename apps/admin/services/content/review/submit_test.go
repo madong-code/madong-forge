@@ -14,7 +14,7 @@ func TestReviewTypesAndMapReviewRowUseMorphRegistry(t *testing.T) {
 	t.Cleanup(morph.Reset)
 	morph.Configure(config.LoadFrom(t.TempDir()).Review)
 	morph.Register(coreplugin.MorphRegistration{
-		PluginKey: "madong_demo",
+		PluginKey: "demo",
 		Alias:     "demo_note",
 		Table:     "demo_notes",
 		Label:     "便签审核",

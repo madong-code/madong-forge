@@ -17,7 +17,7 @@ func TestCallLocalMCP(t *testing.T) {
 	t.Cleanup(coremcp.Reset)
 	coremcp.Register[struct{}, localPingOut](coremcp.ToolSpec{
 		Name: "demo_ping", Title: "Demo Ping", Description: "ping", Permission: "mcp:ping",
-		Source: "plugin:madong_demo", ReadOnly: true,
+		Source: "plugin:demo", ReadOnly: true,
 	}, func(_ context.Context, _ *coremcp.CallToolRequest, _ struct{}) (*coremcp.CallToolResult, localPingOut, error) {
 		return nil, localPingOut{Pong: "ok"}, nil
 	})

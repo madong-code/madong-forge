@@ -98,7 +98,7 @@ runs `config.Load()`, `shared.RegisterTranslations()` and
 ├── lang/                        framework fallback bundles (zh_CN/, en/)
 ├── plugin/
 │   ├── go.mod / go.sum          madong/plugin workspace module
-│   └── madong_demo/             demo plugin (register.go, config/, internal/,
+│   └── demo/             demo plugin (register.go, config/, internal/,
 │                                public/, resource/)
 ├── public/                      admin/ and install/ static SPAs, favicon.ico, logo.png
 ├── scripts/                     cli.sh, build-binary.sh, check.sh, dev.sh, gen_plugin_imports.sh
@@ -141,8 +141,8 @@ Development commands run straight from source without a prebuilt `madong.exe`:
 
 ```bash
 bash scripts/cli.sh list
-bash scripts/cli.sh madong-plugin:sync --keys madong_demo
-bash scripts/cli.sh madong-plugin:export madong_demo
+bash scripts/cli.sh madong-plugin:sync --keys demo
+bash scripts/cli.sh madong-plugin:export demo
 bash scripts/cli.sh madong-plugin:batch-build --all
 bash scripts/cli.sh madong-mcp:list
 bash scripts/cli.sh madong-mcp:call tool_catalog '{"keyword":"demo"}'

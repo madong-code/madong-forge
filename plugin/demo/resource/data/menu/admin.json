@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Go 示例插件",
+    "code": "plugin:demo",
+    "path": "/demo",
+    "component": "BasicLayout",
+    "icon": "ant-design:appstore-outlined",
+    "type": 1,
+    "sort": 99,
+    "children": [
+      {
+        "name": "示例便签",
+        "code": "plugin:demo:list",
+        "path": "/demo/notes",
+        "component": "/demo/views/demo/index",
+        "icon": "ant-design:file-text-outlined",
+        "type": 2,
+        "children": [
+          {
+            "name": "新增便签",
+            "code": "plugin:demo:create",
+            "type": 3
+          }
+        ]
+      }
+    ]
+  }
+]

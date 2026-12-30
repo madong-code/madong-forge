@@ -23,7 +23,7 @@
 !/plugin/go.mod
 !/plugin/go.sum
 !/plugin/ai/
-!/plugin/madong_demo/
+!/plugin/demo/
 # 测试脚本不随主仓库管理，仅保留框架测试入口与 golden 夹具。
 /tests/*
 !/tests/tests.go
