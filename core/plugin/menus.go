@@ -30,6 +30,7 @@ type MenuNode struct {
 	Type      *int64     `json:"type"`
 	Sort      *int64     `json:"sort"`
 	IsShow    *int64     `json:"is_show"`
+	IsCache   *int64     `json:"is_cache"`
 	Enabled   *int64     `json:"enabled"`
 	IsAffix   *int64     `json:"is_affix"`
 	IsSync    *int64     `json:"is_sync"`
@@ -123,6 +124,10 @@ func InsertPluginMenus(ctx context.Context, p Paths, key string) (int, error) {
 			if node.Enabled != nil {
 				enabled = *node.Enabled
 			}
+			isCache := int64(0)
+			if node.IsCache != nil {
+				isCache = *node.IsCache
+			}
 			isAffix := int64(0)
 			if node.IsAffix != nil {
 				isAffix = *node.IsAffix
@@ -173,7 +178,7 @@ func InsertPluginMenus(ctx context.Context, p Paths, key string) (int, error) {
 				"is_show":    isShow,
 				"is_tab":     1,
 				"is_link":    0,
-				"is_cache":   0,
+				"is_cache":   isCache,
 				"enabled":    enabled,
 				"is_affix":   isAffix,
 				"is_sync":    isSync,

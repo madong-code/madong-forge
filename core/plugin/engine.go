@@ -281,10 +281,11 @@ func Uninstall(ctx context.Context, p Paths, key string, send Sender) error {
 
 // Delete removes the package directory and its sys_plugin row (the PHP
 // PluginUninstallService::delete + deletePluginRecord). Refuses when the
-// plugin is still installed.
+// plugin is still installed. When the package directory is already gone but
+// a registry row remains, it cleans up the orphan record instead of failing.
 func Delete(ctx context.Context, p Paths, key string) error {
 	if !p.Exists(key) {
-		return errors.New("插件不存在，无法删除")
+		return deleteOrphanPlugin(ctx, p, key)
 	}
 
 	manifest, err := LoadManifest(p, key)
@@ -305,12 +306,26 @@ func Delete(ctx context.Context, p Paths, key string) error {
 	}
 	RemoveRelease(p, key)
 
-	_, err = db.Table("sys_plugin").WhereEq("key", key).Delete(ctx)
-	if err == nil {
-		_, _ = db.Table("sys_plugin_log").WhereEq("key", key).Delete(ctx)
-	}
+	return deletePluginRecords(ctx, []string{key})
+}
 
-	return err
+// deleteOrphanPlugin cleans up a sys_plugin row whose package directory has
+// already been removed (for example after a rename or manual deletion), so
+// stale develop-list entries remain deletable.
+func deleteOrphanPlugin(ctx context.Context, p Paths, key string) error {
+	row, err := db.Table("sys_plugin").WhereEq("key", key).First[sysPluginRow](ctx)
+	if err != nil {
+		if db.IsNotFound(err) {
+			return errors.New("插件不存在，无法删除")
+		}
+		return err
+	}
+	if _, err := db.Table("sys_plugin").WhereEq("id", row.ID).Delete(ctx); err != nil {
+		return err
+	}
+	_ = deletePluginRecords(ctx, []string{key})
+	RemoveRelease(p, key)
+	return nil
 }
 
 // mergeDependencies merges the manifest's declarations into the frontend
