@@ -15,6 +15,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	svcops "madong/apps/admin/services/ops"
 	coreplugin "madong/core/plugin"
 )
 
@@ -80,6 +81,7 @@ func Serve(args []string) error {
 
 	errs := make(chan error, 1)
 	go func() { errs <- server.Serve(listener) }()
+	go svcops.StartCrontabScheduler(app.Context(ctx))
 	slog.Info("Server running", "addr", listener.Addr().String())
 
 	select {

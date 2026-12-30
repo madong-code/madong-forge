@@ -9,20 +9,31 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// ServerMonitor assembles the {cpu,memory,disk,php} monitor payload the PHP
-// ServerController builds from ServerMonitor. Unavailable metrics degrade to
-// zero rather than failing the endpoint.
+// MonitorConfigItem is a single entry in the static environment or dynamic
+// runtime configuration lists shared by the PHP and Go backends.
+type MonitorConfigItem struct {
+	Name  string   `json:"name"`
+	Value string   `json:"value"`
+	Tags  []string `json:"tags,omitempty"`
+}
+
+var processStart = time.Now()
+
+// ServerMonitor assembles the {cpu,memory,disk,environment,dynamic} monitor
+// payload. Unavailable metrics degrade to zero rather than failing the endpoint.
 func ServerMonitor(ctx context.Context) map[string]any {
 	return map[string]any{
-		"cpu":    cpuInfo(ctx),
-		"memory": memoryInfo(ctx),
-		"disk":   diskInfo(ctx),
-		"php":    runtimeInfo(),
+		"cpu":         cpuInfo(ctx),
+		"memory":      memoryInfo(ctx),
+		"disk":        diskInfo(ctx),
+		"environment": environmentConfig(),
+		"dynamic":     dynamicConfig(),
 	}
 }
 
@@ -146,11 +157,11 @@ func readCPUStat() (cpuStat, error) {
 
 func memoryInfo(ctx context.Context) map[string]any {
 	out := map[string]any{
-		"total_memory":      float64(0),
-		"available_memory":  float64(0),
-		"used_memory":       float64(0),
-		"php_memory_usage":  float64(0),
-		"memory_usage_rate": "0.00",
+		"total_memory":         float64(0),
+		"available_memory":     float64(0),
+		"used_memory":          float64(0),
+		"process_memory_usage": float64(0),
+		"memory_usage_rate":    "0.00",
 	}
 
 	var totalGB, availableGB, usedGB float64
@@ -184,7 +195,7 @@ func memoryInfo(ctx context.Context) map[string]any {
 	out["total_memory"] = round2(totalGB)
 	out["available_memory"] = round2(availableGB)
 	out["used_memory"] = round2(usedGB)
-	out["php_memory_usage"] = round2(float64(stats.Sys) / 1024 / 1024)
+	out["process_memory_usage"] = round2(float64(stats.Sys) / 1024 / 1024)
 	if totalGB > 0 {
 		out["memory_usage_rate"] = fmt.Sprintf("%.2f", usedGB/totalGB*100)
 	}
@@ -252,28 +263,95 @@ func diskInfo(ctx context.Context) []map[string]any {
 	return disks
 }
 
-func runtimeInfo() map[string]any {
+// environmentConfig returns static runtime and environment settings.
+func environmentConfig() []MonitorConfigItem {
 	cwd, err := os.Getwd()
 	if err != nil {
 		cwd = ""
 	}
 
+	appEnv := os.Getenv("APP_ENV")
+	if appEnv == "" {
+		appEnv = "production"
+	}
+	gc := os.Getenv("GOGC")
+	if gc == "" {
+		gc = "100"
+	}
+
+	items := []MonitorConfigItem{
+		{Name: "运行环境", Value: "Go"},
+		{Name: "Go版本", Value: runtime.Version()},
+		{Name: "操作系统", Value: runtime.GOOS + "/" + runtime.GOARCH},
+		{Name: "项目路径", Value: cwd},
+		{Name: "应用环境", Value: appEnv},
+		{Name: "GOMAXPROCS", Value: strconv.Itoa(runtime.GOMAXPROCS(0))},
+		{Name: "GOGC", Value: gc},
+		{Name: "GOROOT", Value: runtime.GOROOT()},
+	}
+
+	if buildVersion := buildRevision(); buildVersion != "" {
+		items = append(items, MonitorConfigItem{Name: "构建版本", Value: buildVersion})
+	}
+
+	return items
+}
+
+func buildRevision() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	for _, setting := range info.Settings {
+		if setting.Key == "vcs.revision" && setting.Value != "" {
+			return setting.Value
+		}
+	}
+	if info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return ""
+}
+
+// dynamicConfig returns runtime state that changes while the process is alive.
+func dynamicConfig() []MonitorConfigItem {
 	var stats runtime.MemStats
 	runtime.ReadMemStats(&stats)
 
-	return map[string]any{
-		"php_version":         "Go " + runtime.Version(),
-		"os":                  runtime.GOOS + "/" + runtime.GOARCH,
-		"project_path":        cwd,
-		"memory_limit":        "unlimited",
-		"max_execution_time":  "0",
-		"error_reporting":     "",
-		"display_errors":      "Off",
-		"upload_max_filesize": "",
-		"post_max_size":       "",
-		"extension_dir":       "",
-		"loaded_extensions":   fmt.Sprintf("goroutines=%d; heap_alloc=%d", runtime.NumGoroutine(), stats.HeapAlloc),
+	return []MonitorConfigItem{
+		{Name: "进程ID", Value: strconv.Itoa(os.Getpid())},
+		{Name: "运行时长", Value: formatUptime(time.Since(processStart))},
+		{Name: "Goroutines", Value: strconv.Itoa(runtime.NumGoroutine())},
+		{Name: "进程内存占用", Value: formatBytes(int64(stats.Sys), 2)},
+		{Name: "堆分配内存", Value: formatBytes(int64(stats.HeapAlloc), 2)},
+		{Name: "堆系统内存", Value: formatBytes(int64(stats.HeapSys), 2)},
+		{Name: "GC次数", Value: strconv.FormatUint(uint64(stats.NumGC), 10)},
+		{Name: "GC累计暂停", Value: time.Duration(stats.PauseTotalNs).String()},
 	}
+}
+
+func formatUptime(d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
+	total := int(d.Seconds())
+	days := total / 86400
+	hours := (total % 86400) / 3600
+	minutes := (total % 3600) / 60
+	seconds := total % 60
+
+	var parts []string
+	if days > 0 {
+		parts = append(parts, fmt.Sprintf("%d天", days))
+	}
+	if hours > 0 {
+		parts = append(parts, fmt.Sprintf("%d小时", hours))
+	}
+	if minutes > 0 {
+		parts = append(parts, fmt.Sprintf("%d分", minutes))
+	}
+	parts = append(parts, fmt.Sprintf("%d秒", seconds))
+	return strings.Join(parts, "")
 }
 
 func fixedPowerShell(ctx context.Context, script string) (string, error) {

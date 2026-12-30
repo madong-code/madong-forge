@@ -2,6 +2,7 @@ package ops
 
 import (
 	"encoding/json"
+	"fmt"
 	"madong/apps/admin/services/admin"
 	"madong/apps/shared/models"
 	"madong/core/crud"
@@ -59,7 +60,8 @@ type CrontabRow struct {
 	Target          *string           `db:"target" json:"target"`
 	Parameter       *json.RawMessage  `db:"parameter" json:"parameter"`
 	RunningTimes    *int64            `db:"running_times" json:"running_times"`
-	LastRunningTime *int64            `db:"last_running_time" json:"last_running_time"`
+	LastRunningTime *int64            `db:"last_running_time" json:"-"`
+	LastRunningDate string            `db:"-" json:"last_running_time"`
 	FirstStarted    int64             `db:"first_started" json:"first_started"`
 	Enabled         int64             `db:"enabled" json:"enabled"`
 	CreatedAt       *models.Timestamp `db:"created_at" json:"created_at"`
@@ -85,6 +87,7 @@ type CrontabRow struct {
 func (row *CrontabRow) FillDates() {
 	row.CreatedDate = admin.PhpDate(row.CreatedAt)
 	row.UpdatedDate = admin.PhpDate(row.UpdatedAt)
+	row.LastRunningDate = FormatDateText(row.LastRunningTime)
 }
 
 // MarshalJSON forces the PHP string casts.
@@ -104,9 +107,92 @@ func (row *CrontabRow) ApplyCycleRule() {
 		row.Week = NormalizeCycleValue(cycle["week"])
 		row.Month = NormalizeCycleValue(cycle["month"])
 		row.Second = NormalizeCycleValue(cycle["second"])
+		if row.TaskCycle != nil {
+			row.RuleName = DescribeRule(*row.TaskCycle, cycle)
+		}
 	}
-	if row.TaskCycle != nil {
-		row.RuleName = CycleLabel(*row.TaskCycle)
+}
+
+// DescribeRule renders the PHP Crontab::getRuleNameAttribute text, e.g. "30秒".
+func DescribeRule(taskCycle int64, cycle map[string]any) string {
+	num := func(key string, fallback int64) int64 {
+		if cycle == nil {
+			return fallback
+		}
+		value := NormalizeCycleValue(cycle[key])
+		if n, ok := value.(int64); ok {
+			return n
+		}
+		return fallback
+	}
+	minute := num("minute", 0)
+	hour := num("hour", 0)
+	day := num("day", 1)
+	month := num("month", 1)
+	week := num("week", 0)
+	second := num("second", 0)
+
+	baseTime := fmt.Sprintf("%d分", minute)
+	if hour > 0 {
+		baseTime = fmt.Sprintf("%d点%d分", hour, minute)
+	}
+	weekMap := []string{"周日", "周一", "周二", "周三", "周四", "周五", "周六"}
+	weekName := "未知星期"
+	if week >= 0 && int(week) < len(weekMap) {
+		weekName = weekMap[week]
+	}
+
+	switch taskCycle {
+	case 1:
+		return "每天" + baseTime
+	case 2:
+		return fmt.Sprintf("每小时第%d分", minute)
+	case 3:
+		return fmt.Sprintf("每%s%s", weekName, baseTime)
+	case 4:
+		return fmt.Sprintf("每月%d号%s", day, baseTime)
+	case 5:
+		return fmt.Sprintf("每年%d月%d号%s", month, day, baseTime)
+	case 6:
+		return fmt.Sprintf("%d小时第%d分", hour, minute)
+	case 7:
+		return fmt.Sprintf("%d分", minute)
+	case 8:
+		return fmt.Sprintf("%d秒", second)
+	default:
+		return "未知任务规则"
+	}
+}
+
+// FormatDateText mirrors the PHP getDateText helper used by Crontab's
+// last_running_time accessor: a human-readable relative or short date string.
+func FormatDateText(stamp *int64) string {
+	if stamp == nil || *stamp == 0 {
+		return "--"
+	}
+	now := time.Now()
+	ts := time.Unix(*stamp, 0)
+	elapsed := int64(now.Sub(ts).Seconds())
+	if elapsed <= 0 {
+		return "刚刚"
+	}
+	switch {
+	case elapsed < 60:
+		return fmt.Sprintf("%d秒前", elapsed)
+	case elapsed < 3600:
+		return fmt.Sprintf("%d分钟前", elapsed/60)
+	case elapsed < 86400:
+		return fmt.Sprintf("%d小时前", elapsed/3600)
+	case elapsed < 86400*2:
+		return "昨天 " + ts.Format("15:04")
+	case elapsed < 86400*3:
+		return "前天 " + ts.Format("15:04")
+	case elapsed < 86400*30:
+		return ts.Format("01月02日 15:04")
+	case elapsed < 86400*365 && ts.Year() == now.Year():
+		return ts.Format("01月02日")
+	default:
+		return ts.Format("2006年01月02日")
 	}
 }
 

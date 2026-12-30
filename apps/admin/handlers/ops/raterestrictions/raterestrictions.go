@@ -17,6 +17,7 @@ import (
 	"madong/apps/admin/handlers/ops/opscommon"
 	svcops "madong/apps/admin/services/ops"
 	"madong/apps/shared"
+	"madong/apps/shared/middleware"
 	"madong/core/crud"
 	"madong/core/foundation/envelope"
 	"strconv"
@@ -47,6 +48,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return envelope.Fail(err)
 	}
+	middleware.InvalidateGatewayRules()
 
 	return envelope.SuccessMsg("ok", map[string]any{"id": strconv.FormatInt(id, 10)})
 }
@@ -62,6 +64,7 @@ func Update(r *web.Request) *web.Response {
 	if err := svcops.RateRestrictionsUpdate(r.Context(), crud.PathID(r), data, uid, ok); err != nil {
 		return envelope.Fail(err)
 	}
+	middleware.InvalidateGatewayRules()
 
 	return envelope.SuccessMsg("ok", []any{})
 }
@@ -77,16 +80,21 @@ func ChangeStatus(r *web.Request) *web.Response {
 	if err := svcops.RateRestrictionsChangeStatus(r.Context(), crud.PathID(r), data, uid, ok); err != nil {
 		return envelope.Fail(err)
 	}
+	middleware.InvalidateGatewayRules()
 
 	return envelope.SuccessMsg("ok", []any{})
 }
 
 // Destroy answers DELETE /ops/rate-restrictions/{id}.
 func Destroy(r *web.Request) *web.Response {
-	return opscommon.HardDestroy(r, svcops.RateRestrictionsOptions.Table)
+	res := opscommon.HardDestroy(r, svcops.RateRestrictionsOptions.Table)
+	middleware.InvalidateGatewayRules()
+	return res
 }
 
 // BatchDelete answers DELETE /ops/rate-restrictions.
 func BatchDelete(r *web.Request) *web.Response {
-	return opscommon.HardDestroy(r, svcops.RateRestrictionsOptions.Table)
+	res := opscommon.HardDestroy(r, svcops.RateRestrictionsOptions.Table)
+	middleware.InvalidateGatewayRules()
+	return res
 }

@@ -1,5 +1,5 @@
-// Package server serves GET /ops/server: the {cpu,memory,disk,php} monitor
-// payload the PHP ServerController assembles from ServerMonitor.
+// Package server serves GET /ops/server: the
+// {cpu,memory,disk,environment,dynamic} monitor payload.
 //
 // Endpoints and permissions (no #[AllowAnonymous]):
 //   - GET /ops/server -> monitor:server:read
