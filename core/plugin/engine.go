@@ -38,6 +38,9 @@ func sendError(send Sender, message string, data any) error {
 // market first, via downloadRemote). Every step mirrors the PHP
 // PluginInstallService generator's progress contract.
 func Install(ctx context.Context, p Paths, key, mode string, send Sender) error {
+	if err := ensureOperationAllowed("插件安装"); err != nil {
+		return sendError(send, err.Error(), nil)
+	}
 	manifest, err := LoadManifest(p, key)
 	if err != nil {
 		return sendError(send, err.Error(), nil)
@@ -189,6 +192,9 @@ func Install(ctx context.Context, p Paths, key, mode string, send Sender) error 
 // Uninstall reverses the install pipeline in the PHP PluginUninstallService
 // order: SQL rollback, menus, templates, dependencies, marker.
 func Uninstall(ctx context.Context, p Paths, key string, send Sender) error {
+	if err := ensureOperationAllowed("插件卸载"); err != nil {
+		return sendError(send, err.Error(), nil)
+	}
 	manifest, err := LoadManifest(p, key)
 	if err != nil {
 		return sendError(send, "插件不存在，无法卸载", nil)

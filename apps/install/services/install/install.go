@@ -32,6 +32,9 @@ func Run(ctx context.Context, body map[string]any, send Sender) error {
 	if IsInstalled() {
 		return runtimeError("系统已安装，请勿重复安装")
 	}
+	if err := OperationAllowed("系统安装"); err != nil {
+		return runtimeError(err.Error())
+	}
 
 	if err := progress("> 执行安装", 1); err != nil {
 		return err
@@ -49,7 +52,7 @@ func Run(ctx context.Context, body map[string]any, send Sender) error {
 	if err := progress("> 2/6 环境检测...", 12); err != nil {
 		return err
 	}
-	env, err := checkEnvironment()
+	env, err := checkEnvironmentWith(true)
 	if err != nil || env["all_requirements_met"] != true {
 		return runtimeError("系统环境不满足安装要求")
 	}

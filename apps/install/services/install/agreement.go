@@ -1,6 +1,7 @@
 package install
 
 import (
+	"madong/config"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -65,10 +66,19 @@ func Environment() (map[string]any, error) {
 }
 
 // checkEnvironment mirrors InstallService::checkEnvironment + its requirement
-// helpers, returning the same keys the install wizard renders.
+// helpers. It is read-only by default so probing the wizard never creates
+// .env or directories in the current working directory.
 func checkEnvironment() (map[string]any, error) {
+	return checkEnvironmentWith(false)
+}
+
+// checkEnvironmentWith runs the environment check, optionally ensuring the
+// writable directories exist. Only the real install flow passes ensure=true;
+// GET /install/environment stays read-only unless install.env.auto_create_dirs
+// is explicitly enabled.
+func checkEnvironmentWith(ensure bool) (map[string]any, error) {
 	systemItems := checkSystemRequirements()
-	dirItems, err := checkDirectoryPermissions()
+	dirItems, err := checkDirectoryPermissions(ensure)
 	if err != nil {
 		return nil, err
 	}
@@ -113,10 +123,13 @@ func checkSystemRequirements() []map[string]any {
 	return items
 }
 
-// checkDirectoryPermissions ensures the writable directories exist and
-// reports their status, mirroring InstallService::checkDirectoryPermissions.
-func checkDirectoryPermissions() ([]map[string]any, error) {
+// checkDirectoryPermissions reports the status of writable directories.
+// Creation is opt-in via ensure (real install flow) or config
+// install.env.auto_create_dirs; otherwise the check never writes to disk.
+func checkDirectoryPermissions(ensure bool) ([]map[string]any, error) {
 	root := basePath()
+	cfg := config.Get()
+	autoCreate := ensure || (cfg != nil && cfg.Install.Env.AutoCreateEnabled())
 	dirs := []map[string]any{
 		{"path": root, "path_name": "网站根目录", "name": "root_dir", "required": true, "permission_type": "read_write", "description": "系统根目录，需要读写权限"},
 		{"path": envFilePath(), "path_name": ".env文件", "name": "env_file", "required": true, "permission_type": "write_only", "description": "环境配置文件，需要写入权限"},
@@ -131,7 +144,7 @@ func checkDirectoryPermissions() ([]map[string]any, error) {
 		permType := dir["permission_type"].(string)
 		name := dir["name"].(string)
 
-		if _, err := os.Stat(path); os.IsNotExist(err) {
+		if _, err := os.Stat(path); os.IsNotExist(err) && autoCreate {
 			if name == "env_file" {
 				if err := writeEnvFile(defaultEnvContent); err != nil {
 					return nil, err
@@ -173,7 +186,11 @@ func checkDirectoryPermissions() ([]map[string]any, error) {
 			status = exists && writable
 			statusText = "正常"
 			if !status {
-				message = dir["path_name"].(string) + "不可写"
+				if !exists {
+					message = dir["path_name"].(string) + "不存在"
+				} else {
+					message = dir["path_name"].(string) + "不可写"
+				}
 			} else {
 				message = dir["path_name"].(string) + "权限正常"
 			}

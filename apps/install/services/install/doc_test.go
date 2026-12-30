@@ -81,3 +81,38 @@ func TestInstallLockIgnoresDirectory(t *testing.T) {
 		t.Fatal("a directory named install.lock must not lock the installer")
 	}
 }
+
+func TestEnvironmentCheckDoesNotCreateFiles(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("APP_BASE_PATH", dir)
+	t.Setenv("APP_ALLOW_INSTALL", "1")
+
+	nested := filepath.Join(dir, "apps", "admin", "handlers", "web")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(nested); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(cwd) })
+
+	env, err := Environment()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env["all_requirements_met"] == true {
+		t.Fatal("fresh directory must not report all requirements met")
+	}
+	for _, name := range []string{".env", "public", "runtime", "storage"} {
+		if _, err := os.Stat(filepath.Join(nested, name)); !os.IsNotExist(err) {
+			t.Fatalf("nested dir must stay clean: %s (err=%v)", name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".env")); !os.IsNotExist(err) {
+		t.Fatalf("environment check must not write .env (err=%v)", err)
+	}
+}

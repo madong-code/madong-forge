@@ -5,6 +5,8 @@ package install
 
 import (
 	"encoding/json"
+	"fmt"
+	"madong/config"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,13 +20,73 @@ var dbNamePattern = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 // emailPattern mirrors PHP FILTER_VALIDATE_EMAIL.
 var emailPattern = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 
-// basePath resolves the application root containing .env and storage/,
-// matching PHP base_path() for a process started in the backend directory.
+// basePath resolves the application root containing .env and storage/.
+// Priority: APP_BASE_PATH > config install.env.base_path > the backend root
+// captured by config.Load() > an upward search from the working directory.
+// This prevents a sub-directory working directory from creating .env, public/,
+// runtime/ and storage/ inside source packages.
 func basePath() string {
 	if raw := strings.TrimSpace(os.Getenv("APP_BASE_PATH")); raw != "" {
 		return raw
 	}
+	cfg := config.Get()
+	if cfg != nil {
+		if raw := strings.TrimSpace(cfg.Install.Env.BasePath); raw != "" {
+			return raw
+		}
+		if cfg.BasePath != "" {
+			return cfg.BasePath
+		}
+	}
+	return detectAppRoot()
+}
+
+// detectAppRoot walks upwards from the working directory looking for a Go
+// backend root (go.mod + config/install.json) or a deployed root (.env +
+// storage), then falls back to the executable directory and finally ".".
+func detectAppRoot() string {
+	start, err := os.Getwd()
+	if err == nil {
+		for dir := start; ; {
+			if isRegularFile(filepath.Join(dir, "go.mod")) && isRegularFile(filepath.Join(dir, "config", "install.json")) {
+				return dir
+			}
+			if isRegularFile(filepath.Join(dir, ".env")) && isDir(filepath.Join(dir, "storage")) {
+				return dir
+			}
+			parent := filepath.Dir(dir)
+			if parent == dir {
+				break
+			}
+			dir = parent
+		}
+	}
+	if exe, err := os.Executable(); err == nil {
+		dir := filepath.Dir(exe)
+		if isDir(filepath.Join(dir, "storage")) || isRegularFile(filepath.Join(dir, ".env")) {
+			return dir
+		}
+	}
+	if start != "" {
+		return start
+	}
 	return "."
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+// OperationAllowed keeps install/uninstall/update available in deployed
+// environments by default. It only returns an error when the configuration
+// explicitly disables production operations (install.env.allow_in_production=false).
+func OperationAllowed(action string) error {
+	cfg := config.Get()
+	if cfg != nil && !cfg.Install.Env.AllowsOperation() {
+		return fmt.Errorf("%s已被配置禁用：install.env.allow_in_production=false（当前为生产环境）", action)
+	}
+	return nil
 }
 
 // lockFilePath is the primary install marker, stored in the writable runtime

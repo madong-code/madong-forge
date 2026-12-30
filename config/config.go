@@ -72,7 +72,52 @@ type DownloadVariantConfig struct {
 	Repo  string `json:"repo"`
 }
 
+// InstallEnvConfig controls environment detection and installation guards.
+// Defaults keep install/uninstall/update available in deployed environments:
+// only the read-only environment check is prevented from creating files/dirs
+// outside the real install flow.
+type InstallEnvConfig struct {
+	Environment       string `json:"environment"`
+	BasePath          string `json:"base_path"`
+	AutoCreateDirs    *bool  `json:"auto_create_dirs"`
+	AllowInProduction *bool  `json:"allow_in_production"`
+}
+
+// Mode resolves "development" or "production" from explicit config or APP_ENV.
+// An empty/auto environment derives from APP_ENV: local, development, dev,
+// testing or test mean development; everything else means production.
+func (c InstallEnvConfig) Mode() string {
+	switch strings.ToLower(strings.TrimSpace(c.Environment)) {
+	case "development", "dev", "local", "testing", "test":
+		return "development"
+	case "production", "prod":
+		return "production"
+	}
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("APP_ENV"))) {
+	case "development", "dev", "local", "testing", "test":
+		return "development"
+	}
+	return "production"
+}
+
+func (c InstallEnvConfig) IsDevelopment() bool { return c.Mode() == "development" }
+func (c InstallEnvConfig) IsProduction() bool  { return c.Mode() == "production" }
+
+// AutoCreateEnabled reports whether GET /install/environment may create
+// missing directories and .env. Defaults to false.
+func (c InstallEnvConfig) AutoCreateEnabled() bool {
+	return c.AutoCreateDirs != nil && *c.AutoCreateDirs
+}
+
+// AllowsOperation reports whether install/uninstall/update may run in the
+// current environment. Defaults to true so deployed environments never lose
+// these capabilities unless explicitly disabled via config.
+func (c InstallEnvConfig) AllowsOperation() bool {
+	return c.IsDevelopment() || c.AllowInProduction == nil || *c.AllowInProduction
+}
+
 type InstallConfig struct {
+	Env      InstallEnvConfig       `json:"env"`
 	Download TemplateDownloadConfig `json:"download"`
 }
 
@@ -309,6 +354,7 @@ func merge(dst, src *Config) {
 	if src.Upload.Root != "" {
 		dst.Upload.Root = src.Upload.Root
 	}
+	mergeInstallEnv(&dst.Install.Env, &src.Install.Env)
 	mergeDownload(&dst.Install.Download, &src.Install.Download)
 	mergeMCP(&dst.MCP, &src.MCP)
 	mergeReview(&dst.Review, &src.Review)
@@ -409,6 +455,23 @@ func mergeMCP(dst, src *MCPConfig) {
 	}
 }
 
+func mergeInstallEnv(dst, src *InstallEnvConfig) {
+	if src.Environment != "" {
+		dst.Environment = src.Environment
+	}
+	if src.BasePath != "" {
+		dst.BasePath = src.BasePath
+	}
+	if src.AutoCreateDirs != nil {
+		v := *src.AutoCreateDirs
+		dst.AutoCreateDirs = &v
+	}
+	if src.AllowInProduction != nil {
+		v := *src.AllowInProduction
+		dst.AllowInProduction = &v
+	}
+}
+
 func mergeDownload(dst, src *TemplateDownloadConfig) {
 	if src.DefaultBranch != "" {
 		dst.DefaultBranch = src.DefaultBranch
@@ -506,6 +569,18 @@ func applyEnv(cfg *Config) {
 	if v := os.Getenv("MADONG_UPLOAD_ROOT"); v != "" {
 		cfg.Upload.Root = v
 	}
+	if v := os.Getenv("MADONG_INSTALL_ENVIRONMENT"); v != "" {
+		cfg.Install.Env.Environment = v
+	}
+	if v := os.Getenv("MADONG_INSTALL_BASE_PATH"); v != "" {
+		cfg.Install.Env.BasePath = v
+	}
+	if v := os.Getenv("MADONG_INSTALL_AUTO_CREATE_DIRS"); v != "" {
+		cfg.Install.Env.AutoCreateDirs = boolPtr(truthy(v))
+	}
+	if v := os.Getenv("MADONG_INSTALL_ALLOW_IN_PRODUCTION"); v != "" {
+		cfg.Install.Env.AllowInProduction = boolPtr(truthy(v))
+	}
 	if v := os.Getenv("MADONG_INSTALL_DOWNLOAD_BRANCH"); v != "" {
 		cfg.Install.Download.DefaultBranch = v
 	}
@@ -568,6 +643,16 @@ func normalize(cfg *Config) {
 	}
 	if cfg.Upload.Root == "" {
 		cfg.Upload.Root = "storage/app/public"
+	}
+	e := &cfg.Install.Env
+	if e.Environment == "" {
+		e.Environment = "auto"
+	}
+	if e.AutoCreateDirs == nil {
+		e.AutoCreateDirs = boolPtr(false)
+	}
+	if e.AllowInProduction == nil {
+		e.AllowInProduction = boolPtr(true)
 	}
 	d := &cfg.Install.Download
 	if d.DefaultBranch == "" {

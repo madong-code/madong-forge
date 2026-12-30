@@ -1,5 +1,11 @@
 {
     "install": {
+        "env": {
+            "environment": "auto",
+            "base_path": "",
+            "auto_create_dirs": false,
+            "allow_in_production": true
+        },
         "download": {
             "default_branch": "main",
             "method": "git",
