@@ -1,1 +1,0 @@
-import{An as e,Br as t,Rn as n,ir as r,ln as i}from"./index-index-B1LbGL0G.js";import{t as a}from"./common-Ccc8J1aD.js";var o=n(i(i({},{name:`Fallback500Demo`}),{},{__name:`internal-error`,setup(n){return(n,i)=>(r(),e(t(a),{status:`500`}))}}));export{o as default};

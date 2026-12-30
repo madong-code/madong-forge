@@ -1,1 +1,0 @@
-import{ln as e}from"./index-index-B1LbGL0G.js";import{i as t,r as n}from"./dept-DzATG0rm.js";var r=`/content/message/template`,i=e(e({},n({baseUrl:r})),{},{restore:e=>t.post(`${r}/${e}/restore`),registered:()=>t.get(`${r}/registered`),preview:e=>t.post(`${r}/preview`,e)});export{i as t};

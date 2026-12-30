@@ -1,0 +1,1 @@
+import{C as e}from"./set-B1CoAXC_.js";function t(t){for(var n=-1,r=t==null?0:t.length,i={};++n<r;){var a=t[n];e(i,a[0],a[1])}return i}export{t};

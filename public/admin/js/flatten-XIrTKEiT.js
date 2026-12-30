@@ -1,0 +1,1 @@
+import{N as e,R as t,o as n,y as r}from"./set-B1CoAXC_.js";var i=t?t.isConcatSpreadable:void 0;function a(t){return e(t)||r(t)||!!(i&&t&&t[i])}function o(e,t,r,i,s){var c=-1,l=e.length;for(r||(r=a),s||(s=[]);++c<l;){var u=e[c];t>0&&r(u)?t>1?o(u,t-1,r,i,s):n(s,u):i||(s[s.length]=u)}return s}function s(e){return e!=null&&e.length?o(e,1):[]}export{o as n,s as t};

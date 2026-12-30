@@ -1,1 +1,0 @@
-import{Sn as e,Yt as t,_n as n,on as r}from"./icon-CMWlw20G.js";var i=e?e.isConcatSpreadable:void 0;function a(e){return n(e)||r(e)||!!(i&&e&&e[i])}function o(e,n,r,i,s){var c=-1,l=e.length;for(r||(r=a),s||(s=[]);++c<l;){var u=e[c];n>0&&r(u)?n>1?o(u,n-1,r,i,s):t(s,u):i||(s[s.length]=u)}return s}function s(e){return e!=null&&e.length?o(e,1):[]}export{o as n,s as t};

@@ -1,0 +1,1 @@
+import{n as e}from"./flatten-XIrTKEiT.js";var t=1/0;function n(n){return n!=null&&n.length?e(n,t):[]}export{n as t};

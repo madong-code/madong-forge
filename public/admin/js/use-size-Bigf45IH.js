@@ -1,0 +1,1 @@
+import{An as e,Gn as t,Ur as n}from"./index-index-E2rxdUAz.js";import{A as r}from"./use-namespace-Dx9Iat3H.js";var i=[``,`default`,`small`,`large`],a=r({type:String,values:i,required:!1}),o=Symbol(`size`),s=()=>{let r=t(o,{});return e(()=>n(r.size)||``)};export{i,s as n,a as r,o as t};

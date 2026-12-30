@@ -1,0 +1,1 @@
+import{t as e}from"./table-data-cpYbp7Mo.js";function t(t){let{page:n=1,pageSize:r=20}=t,i=e.slice((n-1)*r,n*r);return Promise.resolve({items:i,total:e.length})}export{t};

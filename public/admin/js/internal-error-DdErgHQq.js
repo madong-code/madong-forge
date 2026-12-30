@@ -1,0 +1,1 @@
+import{Bn as e,Mn as t,Ur as n,or as r,un as i}from"./index-index-E2rxdUAz.js";import{t as a}from"./common-CI5-jKlJ.js";var o=e(i(i({},{name:`Fallback500Demo`}),{},{__name:`internal-error`,setup(e){return(e,i)=>(r(),t(n(a),{status:`500`}))}}));export{o as default};
