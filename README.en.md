@@ -13,6 +13,16 @@ Vue Vben Admin front ends:
 - `/admin/*` SPA static service (companion front end in `../template/admin`, `madong-single`)
 - `/mcp` MCP service (Streamable HTTP + STDIO, built on `github.com/modelcontextprotocol/go-sdk/mcp`)
 
+## Demo
+
+| Item | Address / Credentials |
+| --- | --- |
+| Admin demo URL | https://demo-go.madong.tech/admin |
+| Admin username | `admin` |
+| Admin password | `123456` |
+| Health check | https://demo-go.madong.tech/up |
+| Local development URL | http://127.0.0.1:8500/admin (built-in SPA; dev server http://127.0.0.1:5501) |
+
 ## Upstream & sync
 
 `https://github.com/madong-code/madong-admin-go.git` is based on the `laravel/go`
