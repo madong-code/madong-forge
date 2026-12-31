@@ -2,6 +2,8 @@
 
 [English](README.en.md) | 简体中文
 
+文档地址：https://madong-code.github.io/madong-go-manual/
+
 Madong Admin GO 是基于 [laravel/go](https://github.com/laravel/go)（`0.x`）与
 `go.laravel.com v0.7.0` 构建的 laravel-go 实现；接口契约支持配套管理端与前台前端模板，
 提供后台 API、前台 `/api/*` 接口、安装向导、多套 UI、内置 MCP 与 AI 工作台：
