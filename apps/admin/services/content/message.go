@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"madong/core/crud"
 	"madong/core/foundation/query"
+	"madong/core/recycle"
 	"strings"
 )
 
@@ -186,6 +187,9 @@ func UpdateCategory(ctx context.Context, id int64, values db.Values) (int64, err
 }
 
 func DeleteCategory(ctx context.Context, id int64) (int64, error) {
+	if err := recycle.Capture(ctx, TableMessageCategory, []int64{id}, recycle.MetaFromContext(ctx)); err != nil {
+		return 0, err
+	}
 	return db.Table(TableMessageCategory).WhereEq("id", id).Delete(ctx)
 }
 
@@ -227,6 +231,9 @@ func UpdateDefinition(ctx context.Context, id int64, values db.Values) (int64, e
 }
 
 func DeleteDefinition(ctx context.Context, id int64) (int64, error) {
+	if err := recycle.Capture(ctx, TableMessageDefinition, []int64{id}, recycle.MetaFromContext(ctx)); err != nil {
+		return 0, err
+	}
 	return db.Table(TableMessageDefinition).WhereEq("id", id).Delete(ctx)
 }
 
@@ -289,6 +296,9 @@ func ListTemplatesByIDs(ctx context.Context, ids []int64) ([]TemplateRow, error)
 }
 
 func DeleteTemplates(ctx context.Context, ids []int64) (int64, error) {
+	if err := recycle.Capture(ctx, TableMessageTemplate, ids, recycle.MetaFromContext(ctx)); err != nil {
+		return 0, err
+	}
 	return db.Table(TableMessageTemplate).WhereIn("id", ids).Delete(ctx)
 }
 

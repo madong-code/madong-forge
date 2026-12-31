@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"go.laravel.com/db"
+	"madong/core/recycle"
 )
 
 const (
@@ -65,6 +66,14 @@ func ListChildFolders(ctx context.Context, uid, pid int64) ([]FolderRow, error) 
 }
 
 func DeleteFolders(ctx context.Context, uid int64, ids []int64) (int64, error) {
+	owned, err := db.Table(TableNotepadFolder).WhereEq("user_id", uid).WhereIn("id", ids).Pluck[int64](ctx, "id")
+	if err != nil {
+		return 0, err
+	}
+	meta := recycle.MetaFromContext(ctx)
+	if err := recycle.Capture(ctx, TableNotepadFolder, owned, meta); err != nil {
+		return 0, err
+	}
 	return db.Table(TableNotepadFolder).WhereEq("user_id", uid).WhereIn("id", ids).Delete(ctx)
 }
 
@@ -113,6 +122,9 @@ func UpdateDocument(ctx context.Context, id int64, values db.Values) (int64, err
 }
 
 func DeleteDocument(ctx context.Context, id int64) (int64, error) {
+	if err := recycle.Capture(ctx, TableNotepadDocument, []int64{id}, recycle.MetaFromContext(ctx)); err != nil {
+		return 0, err
+	}
 	return db.Table(TableNotepadDocument).WhereEq("id", id).Delete(ctx)
 }
 

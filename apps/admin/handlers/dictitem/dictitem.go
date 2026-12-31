@@ -12,8 +12,9 @@ import (
 )
 
 var writeOptions = crud.WriteOptions{
-	Table:   svcsystem.DictItemOptions.Table,
-	Columns: svcsystem.DictItemOptions.Columns,
+	Table:      svcsystem.DictItemOptions.Table,
+	Columns:    svcsystem.DictItemOptions.Columns,
+	SoftDelete: true,
 }
 
 // Index answers GET /system/dict-item with the four list formats.

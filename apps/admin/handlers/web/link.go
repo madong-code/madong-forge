@@ -68,7 +68,7 @@ var linkOptions = crud.Options[linkRow]{
 }
 
 func linkWriteOptions() crud.WriteOptions {
-	return crud.WriteOptions{Table: "web_link", Columns: linkColumns}
+	return crud.WriteOptions{Table: "web_link", Columns: linkColumns, SoftDelete: true}
 }
 
 // Index answers GET /web/link with the four list formats.

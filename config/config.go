@@ -203,6 +203,42 @@ type PlaygroundConfig struct {
 
 func (c PlaygroundConfig) Enabled() bool { return c.Enable != nil && *c.Enable }
 
+// RecycleBinConfig mirrors PHP config/recycle_bin.php: global defaults,
+// per-table overrides/relations, and fields excluded from row snapshots.
+type RecycleBinRelationConfig struct {
+	Name         string `json:"name"`
+	Type         string `json:"type"`
+	RelatedTable string `json:"related_table"`
+	ForeignKey   string `json:"foreign_key"`
+	LocalKey     string `json:"local_key"`
+}
+
+type RecycleBinTableConfig struct {
+	Enabled       *bool                      `json:"enabled"`
+	ExcludeFields []string                   `json:"exclude_fields"`
+	Relations     []RecycleBinRelationConfig `json:"relations"`
+}
+
+type RecycleBinDefaultConfig struct {
+	Enabled     *bool  `json:"enabled"`
+	Strategy    string `json:"strategy"`
+	StorageDays int    `json:"storage_days"`
+	AutoCleanup *bool  `json:"auto_cleanup"`
+}
+
+type RecycleBinConfig struct {
+	Default       RecycleBinDefaultConfig          `json:"default"`
+	Tables        map[string]RecycleBinTableConfig `json:"tables"`
+	ExcludeFields []string                         `json:"exclude_fields"`
+}
+
+func (c RecycleBinConfig) EnabledFor(table string) bool {
+	if override, ok := c.Tables[table]; ok && override.Enabled != nil {
+		return *override.Enabled
+	}
+	return c.Default.Enabled == nil || *c.Default.Enabled
+}
+
 type Config struct {
 	Plugin     PluginConfig     `json:"plugin"`
 	Lang       LangConfig       `json:"lang"`
@@ -211,6 +247,7 @@ type Config struct {
 	MCP        MCPConfig        `json:"mcp"`
 	Review     ReviewConfig     `json:"review"`
 	Playground PlaygroundConfig `json:"playground"`
+	RecycleBin RecycleBinConfig `json:"recycle_bin"`
 	BasePath   string           `json:"-"`
 }
 
@@ -255,6 +292,12 @@ func loadEmbedded() (*Config, error) {
 			return nil, fmt.Errorf("config/playground.json: %w", err)
 		}
 		cfg.Playground = wrapper.Playground
+	}
+	// recycle_bin.json mirrors PHP config/recycle_bin.php directly.
+	if raw, err := defaults.ReadFile("recycle_bin.json"); err == nil {
+		if err := json.Unmarshal(raw, &cfg.RecycleBin); err != nil {
+			return nil, fmt.Errorf("config/recycle_bin.json: %w", err)
+		}
 	}
 	return &cfg, nil
 }
@@ -399,6 +442,44 @@ func merge(dst, src *Config) {
 	mergeMCP(&dst.MCP, &src.MCP)
 	mergeReview(&dst.Review, &src.Review)
 	mergePlayground(&dst.Playground, &src.Playground)
+	mergeRecycleBin(&dst.RecycleBin, &src.RecycleBin)
+}
+
+func mergeRecycleBin(dst, src *RecycleBinConfig) {
+	if src.Default.Enabled != nil {
+		v := *src.Default.Enabled
+		dst.Default.Enabled = &v
+	}
+	if src.Default.Strategy != "" {
+		dst.Default.Strategy = src.Default.Strategy
+	}
+	if src.Default.StorageDays != 0 {
+		dst.Default.StorageDays = src.Default.StorageDays
+	}
+	if src.Default.AutoCleanup != nil {
+		v := *src.Default.AutoCleanup
+		dst.Default.AutoCleanup = &v
+	}
+	if len(src.ExcludeFields) > 0 {
+		dst.ExcludeFields = src.ExcludeFields
+	}
+	for table, override := range src.Tables {
+		existing := dst.Tables[table]
+		if override.Enabled != nil {
+			v := *override.Enabled
+			existing.Enabled = &v
+		}
+		if len(override.ExcludeFields) > 0 {
+			existing.ExcludeFields = override.ExcludeFields
+		}
+		if len(override.Relations) > 0 {
+			existing.Relations = override.Relations
+		}
+		if dst.Tables == nil {
+			dst.Tables = map[string]RecycleBinTableConfig{}
+		}
+		dst.Tables[table] = existing
+	}
 }
 
 func mergePlayground(dst, src *PlaygroundConfig) {

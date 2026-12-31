@@ -16,6 +16,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"madong/core/foundation/envelope"
 	"madong/core/foundation/query"
+	"madong/core/recycle"
 	"strconv"
 	"strings"
 	"time"
@@ -243,8 +244,9 @@ func Update(r *web.Request, opts WriteOptions) *web.Response {
 	return envelope.SuccessMsg("ok", []any{})
 }
 
-// Destroy answers DELETE baseUrl/{id} and DELETE baseUrl (batch): soft-delete
-// every existing id and return the deleted ids, per the PHP destroy loop.
+// Destroy answers DELETE baseUrl/{id} and DELETE baseUrl (batch): capture a
+// recycle-bin snapshot, soft-delete (or hard-delete when SoftDelete is false)
+// every existing id, and return the deleted ids, per the PHP destroy loop.
 func Destroy(r *web.Request, opts WriteOptions) *web.Response {
 	ctx := r.Context()
 
@@ -258,25 +260,11 @@ func Destroy(r *web.Request, opts WriteOptions) *web.Response {
 		return envelope.FailMsg("删除参数不能为空")
 	}
 
-	deleted := make([]string, 0, len(ids))
-	for _, id := range ids {
-		// the PHP service->get hides trashed rows, so a soft-deleted id is
-		// skipped instead of being deleted twice.
-		exists, err := db.Table(opts.Table).WhereNull("deleted_at").WhereEq("id", id).Exists(ctx)
-		if err != nil {
-			return envelope.Fail(err)
-		}
-
-		if !exists {
-			continue
-		}
-
-		values := db.Values{"deleted_at": time.Now().Unix()}
-		if _, err := db.Table(opts.Table).WhereEq("id", id).Update(ctx, values); err != nil {
-			return envelope.Fail(err)
-		}
-
-		deleted = append(deleted, strconv.FormatInt(id, 10))
+	// Capture a recycle-bin snapshot before deleting, mirroring PHP
+	// Crud::destroy + BaseModel::onAfterDelete.
+	deleted, err := recycle.Delete(ctx, opts.Table, ids, opts.SoftDelete, recycle.MetaFromRequest(r))
+	if err != nil {
+		return envelope.Fail(err)
 	}
 
 	return envelope.SuccessMsg("ok", deleted)
@@ -349,20 +337,21 @@ func Recovery(r *web.Request, opts WriteOptions) *web.Response {
 // front-end body keys onto real columns (is_enabled -> enabled); an explicit
 // column value in the body wins over the alias.
 type WriteOptions struct {
-	Table   string
-	Columns []string
-	Keep    []string
-	Aliases map[string]string
+	Table      string
+	Columns    []string
+	Keep       []string
+	Aliases    map[string]string
+	SoftDelete bool
 }
 
 // writeOptions adapts a typed Options into a WriteOptions.
 func writeOptions[T any](opts Options[T]) WriteOptions {
-	return WriteOptions{Table: opts.Table, Columns: opts.Columns}
+	return WriteOptions{Table: opts.Table, Columns: opts.Columns, SoftDelete: opts.SoftDelete}
 }
 
 // writeOptionsKeep adapts a typed Options plus kept body keys.
 func writeOptionsKeep[T any](opts Options[T], keep ...string) WriteOptions {
-	return WriteOptions{Table: opts.Table, Columns: opts.Columns, Keep: keep}
+	return WriteOptions{Table: opts.Table, Columns: opts.Columns, Keep: keep, SoftDelete: opts.SoftDelete}
 }
 
 // Apply translates parsed filters onto a db builder, mirroring the PHP

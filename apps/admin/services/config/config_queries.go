@@ -5,7 +5,7 @@ import (
 	"context"
 	"go.laravel.com/db"
 	"madong/apps/shared/models"
-	"time"
+	"madong/core/recycle"
 )
 
 const TableConfig = "sys_config"
@@ -105,7 +105,6 @@ func UpdateByID(ctx context.Context, id int64, values db.Values) error {
 
 // SoftDeleteByID stamps deleted_at on one row by id.
 func SoftDeleteByID(ctx context.Context, id int64) error {
-	_, err := db.Table(TableConfig).WhereEq("id", id).
-		Update(ctx, db.Values{"deleted_at": time.Now().Unix()})
+	_, err := recycle.Delete(ctx, TableConfig, []int64{id}, true, recycle.MetaFromContext(ctx))
 	return err
 }

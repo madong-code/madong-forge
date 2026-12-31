@@ -92,8 +92,9 @@ var PostOptions = crud.Options[PostRow]{
 
 // PostWriteOptions is the write contract for /system/post.
 var PostWriteOptions = crud.WriteOptions{
-	Table:   TablePost,
-	Columns: PostColumns,
+	Table:      TablePost,
+	Columns:    PostColumns,
+	SoftDelete: true,
 }
 
 // PostShow loads one live post and its belongsTo dept, ignoring a missing

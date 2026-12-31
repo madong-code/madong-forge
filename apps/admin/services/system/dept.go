@@ -58,8 +58,9 @@ var DeptOptions = crud.Options[DeptRow]{
 
 // DeptWriteOptions is the write contract for /system/dept.
 var DeptWriteOptions = crud.WriteOptions{
-	Table:   TableDept,
-	Columns: DeptColumns,
+	Table:      TableDept,
+	Columns:    DeptColumns,
+	SoftDelete: true,
 }
 
 // DeptWriteOptionsKeep also keeps leader_id_list for the leader pivot sync.

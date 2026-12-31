@@ -6,7 +6,7 @@ import (
 	"context"
 	"errors"
 	"go.laravel.com/db"
-	"strconv"
+	"madong/core/recycle"
 )
 
 // Table names used by the ops domain.
@@ -37,10 +37,19 @@ func Exists(ctx context.Context, table string, id int64) (bool, error) {
 	return db.Table(table).WhereEq("id", id).Exists(ctx)
 }
 
-// DeleteByID hard-deletes one row by primary key.
+// DeleteByID captures a recycle snapshot and hard-deletes one row by id.
 func DeleteByID(ctx context.Context, table string, id int64) error {
-	_, err := db.Table(table).WhereEq("id", id).Delete(ctx)
-	return err
+	run := func(ctx context.Context) error {
+		if err := recycle.Capture(ctx, table, []int64{id}, recycle.MetaFromContext(ctx)); err != nil {
+			return err
+		}
+		_, err := db.Table(table).WhereEq("id", id).Delete(ctx)
+		return err
+	}
+	if db.InTransaction(ctx) {
+		return run(ctx)
+	}
+	return db.Transaction(ctx, run)
 }
 
 // Insert inserts one row into table.
@@ -54,25 +63,8 @@ func UpdateByID(ctx context.Context, table string, id int64, values db.Values) e
 	return err
 }
 
-// HardDestroy walks the PHP Crud::destroy loop for tables without SoftDeletes.
-// Missing ids are skipped and the remaining ids are returned as strings.
-func HardDestroy(ctx context.Context, table string, ids []int64) ([]string, error) {
-	deleted := make([]string, 0, len(ids))
-	for _, id := range ids {
-		exists, err := Exists(ctx, table, id)
-		if err != nil {
-			return nil, err
-		}
-		if !exists {
-			continue
-		}
-
-		if err := DeleteByID(ctx, table, id); err != nil {
-			return nil, err
-		}
-
-		deleted = append(deleted, strconv.FormatInt(id, 10))
-	}
-
-	return deleted, nil
+// HardDestroy walks the PHP Crud::destroy loop for tables without SoftDeletes,
+// capturing a recycle snapshot for every deleted row.
+func HardDestroy(ctx context.Context, table string, ids []int64, meta recycle.Meta) ([]string, error) {
+	return recycle.Delete(ctx, table, ids, false, meta)
 }

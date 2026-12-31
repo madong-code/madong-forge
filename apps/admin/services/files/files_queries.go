@@ -6,6 +6,7 @@ import (
 	"context"
 	"go.laravel.com/db"
 	"madong/apps/shared/models"
+	"madong/core/recycle"
 )
 
 const TableUpload = "sys_upload"
@@ -71,9 +72,9 @@ func ListByIDs(ctx context.Context, ids []int64) ([]models.Upload, error) {
 	return db.Table(TableUpload).WhereIn("id", ids).Get[models.Upload](ctx)
 }
 
-// DeleteByID hard-deletes one upload row.
+// DeleteByID captures a recycle snapshot and hard-deletes one upload row.
 func DeleteByID(ctx context.Context, id int64) error {
-	_, err := db.Table(TableUpload).WhereEq("id", id).Delete(ctx)
+	_, err := recycle.Delete(ctx, TableUpload, []int64{id}, false, recycle.MetaFromContext(ctx))
 	return err
 }
 

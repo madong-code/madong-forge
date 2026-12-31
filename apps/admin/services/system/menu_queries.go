@@ -5,7 +5,7 @@ import (
 	"context"
 	"go.laravel.com/db"
 	"madong/apps/shared/models"
-	"time"
+	"madong/core/recycle"
 )
 
 const (
@@ -51,9 +51,7 @@ func UpdateMenu(ctx context.Context, id int64, values db.Values) error {
 
 // SoftDeleteMenu stamps deleted_at on the menu with id.
 func SoftDeleteMenu(ctx context.Context, id int64) error {
-	_, err := db.Table(TableMenu).WhereEq("id", id).Update(ctx, db.Values{
-		"deleted_at": time.Now().Unix(),
-	})
+	_, err := recycle.Delete(ctx, TableMenu, []int64{id}, true, recycle.MetaFromContext(ctx))
 	return err
 }
 

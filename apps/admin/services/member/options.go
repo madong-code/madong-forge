@@ -8,6 +8,7 @@ import (
 	"madong/core/crud"
 	"madong/core/foundation/query"
 	"madong/core/foundation/snowflake"
+	"madong/core/recycle"
 	"strconv"
 	"strings"
 	"time"
@@ -59,7 +60,7 @@ var (
 
 	LevelWriteOptions  = crud.WriteOptions{Table: TableMemberLevel, Columns: LevelColumns}
 	TagWriteOptions    = crud.WriteOptions{Table: TableMemberTag, Columns: TagColumns}
-	MemberWriteOptions = crud.WriteOptions{Table: TableMember, Columns: MemberColumns}
+	MemberWriteOptions = crud.WriteOptions{Table: TableMember, Columns: MemberColumns, SoftDelete: true}
 	PointsWriteOptions = crud.WriteOptions{Table: TableMemberPoints, Columns: PointsColumns}
 )
 
@@ -79,20 +80,10 @@ func InsertSnowflake(ctx context.Context, table string, data db.Values) (int64, 
 	return id, nil
 }
 
-// HardDelete removes the given ids and returns them as strings, matching the
-// PHP Crud::destroy return shape for tables without SoftDeletes.
+// HardDelete captures a recycle snapshot and removes the given ids, matching
+// the PHP Crud::destroy return shape for tables without SoftDeletes.
 func HardDelete(ctx context.Context, table string, ids []int64) ([]string, error) {
-	if len(ids) == 0 {
-		return []string{}, nil
-	}
-	if _, err := db.Table(table).WhereIn("id", ids).Delete(ctx); err != nil {
-		return nil, err
-	}
-	out := make([]string, 0, len(ids))
-	for _, id := range ids {
-		out = append(out, strconv.FormatInt(id, 10))
-	}
-	return out, nil
+	return recycle.Delete(ctx, table, ids, false, recycle.MetaFromContext(ctx))
 }
 
 // MemberExists reports whether a non-trashed member row exists.

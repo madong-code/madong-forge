@@ -5,7 +5,7 @@ import (
 	"context"
 	"go.laravel.com/db"
 	"madong/apps/shared/models"
-	"time"
+	"madong/core/recycle"
 )
 
 const (
@@ -62,9 +62,7 @@ func UpdateRole(ctx context.Context, id int64, values db.Values) error {
 
 // SoftDeleteRole stamps deleted_at on the role with id.
 func SoftDeleteRole(ctx context.Context, id int64) error {
-	_, err := db.Table(TableRole).WhereEq("id", id).Update(ctx, db.Values{
-		"deleted_at": time.Now().Unix(),
-	})
+	_, err := recycle.Delete(ctx, TableRole, []int64{id}, true, recycle.MetaFromContext(ctx))
 	return err
 }
 

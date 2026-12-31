@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/db"
 	"madong/core/crud"
 	"madong/core/foundation/query"
+	"madong/core/recycle"
 )
 
 // Table names used by the member domain.
@@ -41,9 +42,9 @@ func ExistsByID(ctx context.Context, table string, id int64) (bool, error) {
 	return db.Table(table).WhereEq("id", id).Exists(ctx)
 }
 
-// DeleteByID hard-deletes one row by primary key.
+// DeleteByID captures a recycle snapshot and hard-deletes one row by id.
 func DeleteByID(ctx context.Context, table string, id int64) error {
-	_, err := db.Table(table).WhereEq("id", id).Delete(ctx)
+	_, err := recycle.Delete(ctx, table, []int64{id}, false, recycle.MetaFromContext(ctx))
 	return err
 }
 

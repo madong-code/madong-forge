@@ -1,0 +1,50 @@
+{
+  "default": {
+    "enabled": true,
+    "strategy": "physical",
+    "storage_days": 30,
+    "auto_cleanup": true
+  },
+  "tables": {
+    "sys_admin": {
+      "enabled": true,
+      "relations": [
+        {
+          "name": "roles",
+          "type": "belongsToMany",
+          "related_table": "sys_admin_role",
+          "foreign_key": "admin_id",
+          "local_key": "id"
+        }
+      ]
+    },
+    "sys_menu": {
+      "enabled": true,
+      "relations": [
+        {
+          "name": "roles",
+          "type": "belongsToMany",
+          "related_table": "sys_role_menu",
+          "foreign_key": "menu_id",
+          "local_key": "id"
+        }
+      ]
+    },
+    "generate_table": {
+      "enabled": true,
+      "relations": [
+        {
+          "name": "columns",
+          "type": "hasMany",
+          "related_table": "generate_column",
+          "foreign_key": "table_id",
+          "local_key": "id"
+        }
+      ]
+    }
+  },
+  "exclude_fields": [
+    "deleted_at",
+    "updated_at"
+  ]
+}

@@ -11,6 +11,7 @@ import (
 	"madong/apps/shared"
 	"madong/core/crud"
 	"madong/core/foundation/envelope"
+	"madong/core/recycle"
 )
 
 // CurrentUserID parses the verified user id from the JWT claims.
@@ -45,7 +46,7 @@ func HardDestroy(r *web.Request, table string) *web.Response {
 		return envelope.FailMsg("删除参数不能为空")
 	}
 
-	deleted, err := svcops.HardDestroy(r.Context(), table, ids)
+	deleted, err := svcops.HardDestroy(r.Context(), table, ids, recycle.MetaFromRequest(r))
 	if err != nil {
 		return envelope.Fail(err)
 	}

@@ -8,6 +8,7 @@ import (
 	"madong/core/crud"
 	"madong/core/foundation/query"
 	"madong/core/foundation/snowflake"
+	"madong/core/recycle"
 	"strconv"
 	"strings"
 	"time"
@@ -105,9 +106,7 @@ func ExistsLiveAdmin(ctx context.Context, id int64) (bool, error) {
 
 // SoftDeleteAdmin stamps deleted_at on the admin with id.
 func SoftDeleteAdmin(ctx context.Context, id int64) error {
-	_, err := db.Table(TableAdmin).WhereEq("id", id).Update(ctx, db.Values{
-		"deleted_at": time.Now().Unix(),
-	})
+	_, err := recycle.Delete(ctx, TableAdmin, []int64{id}, true, recycle.MetaFromContext(ctx))
 	return err
 }
 
