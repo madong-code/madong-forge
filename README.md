@@ -13,6 +13,16 @@ Madong Admin GO 是基于 [laravel/go](https://github.com/laravel/go)（`0.x`）
 - `plugin/ai` 内置 AI 工作台（对话、专家与知识库、任务编排、模型管理、沙盒执行）
 - 数据库支持 MySQL/MariaDB、PostgreSQL、SQLite，由 `DATABASE_URL` scheme 选择驱动
 
+## 演示环境
+
+| 项目 | 地址 / 凭据 |
+| --- | --- |
+| 后台演示地址 | https://demo-go.madong.tech/admin |
+| 管理员账号 | `admin` |
+| 管理员密码 | `123456` |
+| 健康检查 | https://demo-go.madong.tech/up |
+| 本地联调地址 | http://127.0.0.1:8500/admin（后端内置 SPA；开发模式 http://127.0.0.1:5501） |
+
 ## 核心能力
 
 ### 多 UI 支持
